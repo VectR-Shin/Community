@@ -1,7 +1,11 @@
 package io.github.vectr.community.member.service.profile;
 
 import io.github.vectr.community.common.exception.BusinessException;
-import io.github.vectr.community.member.api.profile.ProfileCommandService;
+import io.github.vectr.community.log.api.LogCommandService;
+import io.github.vectr.community.log.enums.LogActionType;
+import io.github.vectr.community.log.enums.LogActorRole;
+import io.github.vectr.community.log.enums.LogTargetType;
+import io.github.vectr.community.member.api.service.profile.ProfileCommandService;
 import io.github.vectr.community.member.dto.profile.ProfileUpdateRequestDTO;
 import io.github.vectr.community.member.dto.profile.ProfileUpdateResponseDTO;
 import io.github.vectr.community.member.entity.Profile;
@@ -16,12 +20,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class ProfileCommandServiceImpl implements ProfileCommandService {
 
     private final ProfileRepository profileRepository;
+    private final LogCommandService logCommandService;
 
-    // 현재 사용자의 프로필 정보 수정
+    // 유효한 사용자의 프로필 정보 수정
     @Override
     @Transactional
-    public ProfileUpdateResponseDTO updateProfile(Long memberId, ProfileUpdateRequestDTO request) {
-
+    public ProfileUpdateResponseDTO updateValidProfile(
+            Long memberId,
+            ProfileUpdateRequestDTO request
+    ) {
         // 수정할 필드가 있는지 확인
         if (request.nickname() == null && request.isPublic() == null) {
             throw new BusinessException(
@@ -35,12 +42,18 @@ public class ProfileCommandServiceImpl implements ProfileCommandService {
                         ProfileErrorCode.PROFILE_NOT_FOUND
                 ));
 
+        // 실제 변경 여부 확인
+        boolean nicknameChanged = request.nickname() != null
+                && !request.nickname().equals(profile.getNickname());
+
+        boolean publicChanged = request.isPublic() != null
+                && request.isPublic() != profile.isPublicProfile();
+
         // 닉네임 수정
-        if (request.nickname() != null) {
+        if (nicknameChanged) {
             String nickname = request.nickname();
 
             // 닉네임 중복 확인
-            // 닉네임 길이 조건 검증은 dto 에서 수행
             if (profileRepository.existsByNicknameAndMember_IdNot(nickname, memberId)) {
                 throw new BusinessException(
                         ProfileErrorCode.DUPLICATE_NICKNAME
@@ -51,14 +64,34 @@ public class ProfileCommandServiceImpl implements ProfileCommandService {
         }
 
         // 프로필 공개 여부 수정
-        if (request.isPublic() != null) {
+        if (publicChanged) {
             profile.updatePublic(request.isPublic());
         }
 
+        // 실제 변경된 항목이 있는 경우 로그 기록
+        if (nicknameChanged || publicChanged) {
+
+            String message = null;
+
+            if (nicknameChanged && publicChanged)
+                message = "닉네임 및 프로필 공개 여부 수정";
+            else if (nicknameChanged)
+                message = "닉네임 수정";
+            else
+                message = "프로필 공개 여부 수정";
+
+            logCommandService.createLog(
+                    memberId,
+                    LogActorRole.USER,
+                    null,
+                    profile.getId(),
+                    LogTargetType.PROFILE,
+                    LogActionType.UPDATE,
+                    message
+            );
+        }
+
         // 수정 결과 반환
-        return new ProfileUpdateResponseDTO(
-                profile.getNickname(),
-                profile.isPublicProfile()
-        );
+        return ProfileUpdateResponseDTO.from(profile);
     }
 }

@@ -1,5 +1,6 @@
 package io.github.vectr.community.community.entity.post;
 
+import io.github.vectr.community.community.entity.systemNotice.SystemNotice;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;

@@ -1,7 +1,8 @@
 package io.github.vectr.community.member.service.profile;
 
 import io.github.vectr.community.common.exception.BusinessException;
-import io.github.vectr.community.member.api.profile.ProfileQueryService;
+import io.github.vectr.community.common.exception.CommonErrorCode;
+import io.github.vectr.community.member.api.service.profile.ProfileQueryService;
 import io.github.vectr.community.member.dto.profile.ProfileResponseDTO;
 import io.github.vectr.community.member.entity.Profile;
 import io.github.vectr.community.member.exception.MemberErrorCode;
@@ -14,16 +15,16 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class ProfileQueryServiceImpl implements ProfileQueryService {
 
     private final MemberRepository memberRepository;
     private final ProfileRepository profileRepository;
 
-    // 프로필 공개 설정한 사용자의 프로필 조회
+    // 유효한 사용자의 프로필 조회
     @Override
-    public ProfileResponseDTO getProfile(Long memberId) {
-        // 1. 사용자 존재/탈퇴 여부 확인
+    @Transactional(readOnly = true)
+    public ProfileResponseDTO getValidProfile(Long memberId) {
+        // 1. 사용자 유효성 검증
         if (!memberRepository.existsByIdAndDeletedAtIsNull(memberId)) {
             throw new BusinessException(MemberErrorCode.MEMBER_NOT_FOUND);
         }
@@ -34,23 +35,22 @@ public class ProfileQueryServiceImpl implements ProfileQueryService {
                         new BusinessException(ProfileErrorCode.PROFILE_NOT_FOUND)
                 );
 
-        // 3. dto 변환 및 반환
-        if (!profile.isPublicProfile()) {
-            // 3.1. 프로필 비공개
-            return new ProfileResponseDTO(
-                    null,
-                    profile.getNickname(),
-                    false,
-                    null
-            );
-        } else {
-            // 3.2. 프로필 공개
-            return new ProfileResponseDTO(
-                    profile.getMember().getId(),
-                    profile.getNickname(),
-                    true,
-                    profile.getCreatedAt()
-            );
+        // 3. DTO 변환 및 반환
+        return ProfileResponseDTO.from(profile);
+    }
+
+    // 공개 프로필 조회 가능 여부 및 프로필 유효성 확인
+    @Override
+    @Transactional(readOnly = true)
+    public void validateProfileExistsAndIsPublic(Long memberId) {
+        boolean isPublic = profileRepository
+                .findPublicProfileByMemberId(memberId)
+                .orElseThrow(() ->
+                        new BusinessException(ProfileErrorCode.PROFILE_NOT_FOUND)
+                );
+
+        if (!isPublic) {
+            throw new BusinessException(ProfileErrorCode.PRIVATE_PROFILE);
         }
     }
 }

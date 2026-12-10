@@ -2,6 +2,8 @@
 package io.github.vectr.community.config.security;
 
 import io.github.vectr.community.common.exception.BusinessException;
+import io.github.vectr.community.config.security.oauth2.synchronize.MemberSyncResult;
+import io.github.vectr.community.config.security.oauth2.synchronize.MemberSyncService;
 import io.github.vectr.community.member.entity.Member;
 import io.github.vectr.community.member.enums.MemberProvider;
 import io.github.vectr.community.member.enums.MemberRole;

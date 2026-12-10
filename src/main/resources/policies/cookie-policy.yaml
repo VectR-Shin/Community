@@ -1,0 +1,5 @@
+community:
+  cookie:
+    view:
+      secure: false
+      max-age: 365d

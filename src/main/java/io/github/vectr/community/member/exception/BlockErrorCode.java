@@ -8,6 +8,18 @@ import org.springframework.http.HttpStatus;
 @Getter
 @RequiredArgsConstructor
 public enum BlockErrorCode implements ErrorCode {
+    BLOCK_NOT_FOUND(
+            HttpStatus.NOT_FOUND,
+            "BLOCK_NOT_FOUND",
+            "차단 관계가 존재하지 않습니다."
+    ),
+
+    BLOCKED_MEMBER(
+            HttpStatus.FORBIDDEN,
+            "BLOCKED_MEMBER",
+            "차단한 사용자입니다."
+    ),
+
     SELF_BLOCK_NOT_ALLOWED(
             HttpStatus.BAD_REQUEST,
             "SELF_BLOCK_NOT_ALLOWED",

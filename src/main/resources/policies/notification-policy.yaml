@@ -1,0 +1,11 @@
+community:
+  notification:
+    sse:
+      timeout: 1h
+      heartbeat-interval: 30s
+
+    async:
+      core-pool-size: 4
+      max-pool-size: 8
+      queue-capacity: 100
+      keep-alive-seconds: 60

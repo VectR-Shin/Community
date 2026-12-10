@@ -1,10 +1,8 @@
 package io.github.vectr.community.community.controller;
 
-import io.github.vectr.community.community.api.comment.CommentReportCommandService;
-import io.github.vectr.community.community.api.post.PostReportCommandService;
 import io.github.vectr.community.community.api.report.ReportCommandService;
 import io.github.vectr.community.community.dto.report.ReportRequestDTO;
-import io.github.vectr.community.config.security.oauth2.CustomOidcUser;
+import io.github.vectr.community.config.security.oauth2.user.CustomOidcUser;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

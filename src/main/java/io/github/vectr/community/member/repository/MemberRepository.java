@@ -1,9 +1,11 @@
 package io.github.vectr.community.member.repository;
 
-import io.github.vectr.community.member.dto.user.AuthorInfoDTO;
+import io.github.vectr.community.member.api.dto.user.AuthorInfoDTO;
 import io.github.vectr.community.member.entity.Member;
-import io.github.vectr.community.member.enums.MemberProvider;
+import io.github.vectr.community.member.enums.MemberRole;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -25,9 +27,20 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     // keycloakSub 으로 사용자 유무 조회
     boolean existsByKeycloakSub(String keycloakSub);
 
+    // 삭제되지 않은 모든 USER 의 ID 조회
+    @Query("""
+    SELECT m.id
+    FROM Member m
+    WHERE m.deletedAt IS NULL
+      AND m.role = :role
+    """)
+    List<Long> findAllActiveMemberIdsByRole(
+            @Param("role") MemberRole role
+    );
+
     // 사용자 식별자를 기반으로 리소스 작성자 정보 단건 조회
     @Query("""
-            SELECT new io.github.vectr.community.member.dto.user.AuthorInfoDTO(
+            SELECT new io.github.vectr.community.member.api.dto.user.AuthorInfoDTO(
                 m.id,
                 p.nickname,
                 CASE WHEN m.deletedAt IS NOT NULL THEN true ELSE false END
@@ -40,7 +53,7 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
 
     // 사용자 식별자를 기반으로 리소스 작정사 정보 벌크 조회
     @Query("""
-        SELECT new io.github.vectr.community.member.dto.user.AuthorInfoDTO(
+        SELECT new io.github.vectr.community.member.api.dto.user.AuthorInfoDTO(
             m.id,
             p.nickname,
             CASE WHEN m.deletedAt IS NOT NULL THEN true ELSE false END
@@ -51,5 +64,17 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
         """)
     List<AuthorInfoDTO> findAuthorInfosByIds(
             @Param("memberIds") Collection<Long> memberIds
+    );
+
+    // 유효한 회원 조회 및 비관적 쓰기 락 획득
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+    SELECT m
+    FROM Member m
+    WHERE m.id = :memberId
+      AND m.deletedAt IS NULL
+    """)
+    Optional<Member> findActiveMemberByIdForUpdate(
+            @Param("memberId") Long memberId
     );
 }

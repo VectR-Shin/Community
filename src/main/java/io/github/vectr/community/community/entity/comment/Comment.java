@@ -38,6 +38,9 @@ public class Comment extends BaseTimeEntity {
     @Column(name = "dislike_count", nullable = false)
     private long dislikeCount = 0;
 
+    @Column(name = "reply_count", nullable = false)
+    private long replyCount = 0;
+
     @Column(name = "is_popular", nullable = false)
     private boolean popular = false;
 

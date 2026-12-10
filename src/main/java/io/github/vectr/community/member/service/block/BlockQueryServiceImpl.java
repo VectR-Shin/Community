@@ -1,0 +1,59 @@
+package io.github.vectr.community.member.service.block;
+
+import io.github.vectr.community.common.dto.PageResponseDTO;
+import io.github.vectr.community.common.exception.BusinessException;
+import io.github.vectr.community.member.api.service.block.BlockQueryService;
+import io.github.vectr.community.member.dto.block.BlockedUserResponseDTO;
+import io.github.vectr.community.member.exception.BlockErrorCode;
+import io.github.vectr.community.member.repository.BlockRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class BlockQueryServiceImpl implements BlockQueryService {
+
+    private final BlockRepository blockRepository;
+
+    // 차단한 사용자인지 확인
+    @Override
+    @Transactional(readOnly = true)
+    public void validateBlockExists(Long blockerId, Long blockedId) {
+        if (blockRepository.existsByBlocker_IdAndBlocked_Id(blockerId, blockedId)) {
+            throw new BusinessException(BlockErrorCode.BLOCKED_MEMBER);
+        }
+    }
+
+    // 차단한 사용자인지 여부 반환
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsBlock(Long blockerId, Long blockedId) {
+        return blockRepository.existsByBlocker_IdAndBlocked_Id(
+                blockerId,
+                blockedId
+        );
+    }
+
+    // 차단한 사용자 목록 조회
+    @Override
+    public PageResponseDTO<BlockedUserResponseDTO> getBlockedUsers(
+            Long memberId,
+            int page, int size
+    ) {
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by(Sort.Direction.DESC, "createdAt", "id")
+        );
+
+        Page<BlockedUserResponseDTO> blockedUsers =
+                blockRepository.findBlockedUsers(memberId, pageable);
+
+        return PageResponseDTO.from(blockedUsers);
+    }
+}

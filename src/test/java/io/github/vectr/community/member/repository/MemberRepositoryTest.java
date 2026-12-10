@@ -2,7 +2,7 @@
 package io.github.vectr.community.member.repository;
 
 import io.github.vectr.community.common.config.JpaAuditingTestConfig;
-import io.github.vectr.community.member.dto.user.AuthorInfoDTO;
+import io.github.vectr.community.member.api.dto.user.AuthorInfoDTO;
 import io.github.vectr.community.member.entity.Member;
 import io.github.vectr.community.member.entity.Profile;
 import io.github.vectr.community.member.enums.MemberRole;

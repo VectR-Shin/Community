@@ -1,0 +1,4 @@
+community:
+  cookie:
+    view:
+      secure: true

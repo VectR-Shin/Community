@@ -13,7 +13,7 @@ public class WithdrawalRecordCleanupScheduler {
 
     private final WithdrawalRecordCleanupService cleanupService;
 
-    @Scheduled(cron = "0 0 3 * * *", zone = "Asia/Seoul")
+    @Scheduled(cron = "${community.scheduler.cleanup-cron}", zone = "Asia/Seoul")
     public void deleteExpiredRecords() {
         log.info("만료된 탈퇴 기록 정리 작업 시작");
 

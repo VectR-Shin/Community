@@ -1,8 +1,8 @@
 package io.github.vectr.community.member.controller;
 
-import io.github.vectr.community.config.security.oauth2.CustomOidcUser;
-import io.github.vectr.community.member.api.profile.ProfileCommandService;
-import io.github.vectr.community.member.api.profile.ProfileQueryService;
+import io.github.vectr.community.config.security.oauth2.user.CustomOidcUser;
+import io.github.vectr.community.member.api.service.profile.ProfileCommandService;
+import io.github.vectr.community.member.api.service.profile.ProfileQueryService;
 import io.github.vectr.community.member.dto.profile.ProfileResponseDTO;
 import io.github.vectr.community.member.dto.profile.ProfileUpdateRequestDTO;
 import io.github.vectr.community.member.dto.profile.ProfileUpdateResponseDTO;
@@ -26,12 +26,12 @@ public class ProfileController {
             @Valid @RequestBody ProfileUpdateRequestDTO request
     ) {
 
-        return profileCommandService.updateProfile(principal.getMemberId(), request);
+        return profileCommandService.updateValidProfile(principal.getMemberId(), request);
     }
 
     // 사용자 프로필 조회
     @GetMapping("/profiles/{userId}")
     public ProfileResponseDTO getProfile(@PathVariable("userId") @Positive Long memberId) {
-        return profileQueryService.getProfile(memberId);
+        return profileQueryService.getValidProfile(memberId);
     }
 }

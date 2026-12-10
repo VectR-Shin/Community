@@ -1,17 +1,13 @@
 package io.github.vectr.community.member.controller;
 
-import io.github.vectr.community.config.security.oauth2.CustomOidcUser;
-import io.github.vectr.community.member.api.user.UserCommandService;
-import io.github.vectr.community.member.api.user.UserQueryService;
-import io.github.vectr.community.member.dto.profile.ProfileUpdateRequestDTO;
-import io.github.vectr.community.member.dto.profile.ProfileUpdateResponseDTO;
+import io.github.vectr.community.config.security.oauth2.user.CustomOidcUser;
+import io.github.vectr.community.member.api.service.user.UserCommandService;
+import io.github.vectr.community.member.api.service.user.UserQueryService;
 import io.github.vectr.community.member.dto.user.UserResponseDTO;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -30,7 +26,7 @@ public class UserController {
     // 내 정보 조회
     @GetMapping("/me")
     public UserResponseDTO getMyInfo(@AuthenticationPrincipal CustomOidcUser principal) {
-        return userQueryService.getUserInfo(principal.getMemberId());
+        return userQueryService.getActiveUserInfo(principal.getMemberId());
     }
 
     // 회원 탈퇴
@@ -43,8 +39,8 @@ public class UserController {
             HttpServletResponse response,
             Authentication authentication
     ) {
-        // 1. 회원 탈퇴 처리
-        userCommandService.withdrawUser(
+        // 1. 회원 탈퇴
+        userCommandService.withdrawValidUser(
                 principal.getMemberId(),
                 principal.getProvider(),
                 principal.getProviderSub()

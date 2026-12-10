@@ -2,6 +2,7 @@ package io.github.vectr.community.community.entity.post;
 
 import io.github.vectr.community.community.entity.board.Board;
 import io.github.vectr.community.community.entity.board.BoardCategory;
+import io.github.vectr.community.community.entity.report.PostReport;
 import io.github.vectr.community.community.enums.PostType;
 import io.github.vectr.community.community.enums.ReportProcessStatus;
 import io.github.vectr.community.community.enums.ReportReason;

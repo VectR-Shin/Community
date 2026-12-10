@@ -1,0 +1,3 @@
+community:
+  scheduler:
+    cleanup-cron: "0 0 3 * * *"

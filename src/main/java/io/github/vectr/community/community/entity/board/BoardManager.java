@@ -1,7 +1,6 @@
 package io.github.vectr.community.community.entity.board;
 
 import io.github.vectr.community.common.entity.BaseCreatedAtEntity;
-import io.github.vectr.community.community.enums.BoardManagerRole;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -32,17 +31,8 @@ public class BoardManager extends BaseCreatedAtEntity {
     @Column(name = "member_id", nullable = false)
     private Long memberId;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    private BoardManagerRole role;
-
-    public BoardManager(Board board, Long memberId, BoardManagerRole role) {
+    public BoardManager(Board board, Long memberId) {
         this.board = Objects.requireNonNull(board);
         this.memberId = Objects.requireNonNull(memberId);
-        this.role = Objects.requireNonNull(role);
-    }
-
-    public void changeRole(BoardManagerRole role) {
-        this.role = Objects.requireNonNull(role);
     }
 }

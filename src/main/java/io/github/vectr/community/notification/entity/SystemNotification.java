@@ -18,10 +18,14 @@ public class SystemNotification extends BaseCreatedAtEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "sender_id", nullable = false)
+    private Long senderId;
+
     @Column(nullable = false, length = 200)
     private String content;
 
-    public SystemNotification(String content) {
+    public SystemNotification(Long senderId, String content) {
+        this.senderId = Objects.requireNonNull(senderId);
         this.content = Objects.requireNonNull(content);
     }
 }

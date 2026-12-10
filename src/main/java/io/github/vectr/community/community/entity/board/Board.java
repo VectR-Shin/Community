@@ -40,6 +40,9 @@ public class Board extends BaseCreatedAtEntity {
     @Column(name = "board_status", nullable = false, length = 20)
     private BoardStatus boardStatus = BoardStatus.NORMAL;
 
+    @Column(name = "favorite_count", nullable = false)
+    private long favoriteCount = 0L;
+
     @Column(name = "deleted_at")
     private Instant deletedAt;
 

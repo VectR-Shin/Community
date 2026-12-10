@@ -41,4 +41,8 @@ public class CommentReaction extends BaseCreatedAtEntity {
         this.comment = Objects.requireNonNull(comment);
         this.reactionType = Objects.requireNonNull(reactionType);
     }
+
+    public void changeReactionType(ReactionType newType) {
+        this.reactionType = Objects.requireNonNull(newType);
+    }
 }

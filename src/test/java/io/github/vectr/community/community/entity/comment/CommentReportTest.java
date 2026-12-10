@@ -4,6 +4,7 @@ import io.github.vectr.community.common.exception.BusinessException;
 import io.github.vectr.community.community.entity.board.Board;
 import io.github.vectr.community.community.entity.board.BoardCategory;
 import io.github.vectr.community.community.entity.post.Post;
+import io.github.vectr.community.community.entity.report.CommentReport;
 import io.github.vectr.community.community.enums.PostType;
 import io.github.vectr.community.community.enums.ReportProcessStatus;
 import io.github.vectr.community.community.enums.ReportReason;

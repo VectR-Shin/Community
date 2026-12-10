@@ -40,12 +40,22 @@ spring:
             issuer-uri: http://localhost:8080/realms/community
 
   messages:
-    basename: exception.validation-messages
+    basename: messages.messages
     encoding: UTF-8
+    fallback-to-system-locale: false
 
   # 정책 파일 불러오기
   config:
-    import: classpath:policies/member-policy.yaml
+    import:
+      - classpath:policies/scheduler-policy.yaml
+      - classpath:policies/keycloak-policy.yaml
+      - classpath:policies/member-policy.yaml
+      - classpath:policies/tag-policy.yaml
+      - classpath:policies/post-policy.yaml
+      - classpath:policies/notification-policy.yaml
+      - classpath:policies/cookie-policy.yaml
+      - classpath:policies/view_count_policy.yaml
+      - classpath:policies/block-policy.yaml
 
 logging:
   level:

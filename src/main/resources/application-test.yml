@@ -12,3 +12,11 @@ spring:
 
   flyway:
     enabled: true
+
+community:
+  scheduler:
+    cleanup-cron: "0 0 3 * * *"
+
+  keycloak:
+    unverified-account:
+      expiration: 24h

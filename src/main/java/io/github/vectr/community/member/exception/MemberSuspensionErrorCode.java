@@ -11,7 +11,7 @@ public enum MemberSuspensionErrorCode implements ErrorCode {
     MEMBER_BANNED(
             HttpStatus.UNAUTHORIZED,
             "MEMBER_BANNED",
-            "전역 밴 사용자입니다."
+            "전역 밴 사용자는 이용할 수 없습니다."
     ),
 
     MEMBER_NOT_SUSPENDED(

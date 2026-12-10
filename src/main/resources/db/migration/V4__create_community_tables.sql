@@ -15,6 +15,7 @@ CREATE TABLE board (
     name VARCHAR(20) NOT NULL,
     description VARCHAR(100) NULL,
     board_status VARCHAR(20) NOT NULL DEFAULT 'NORMAL',
+    favorite_count BIGINT NOT NULL DEFAULT 0,
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     deleted_at DATETIME(6) NULL,
 
@@ -38,6 +39,19 @@ CREATE TABLE system_notice (
     deleted_at DATETIME(6) NULL,
 
     CONSTRAINT pk_system_notice PRIMARY KEY (id)
+);
+
+CREATE TABLE system_notice_view (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    system_notice_id BIGINT NOT NULL,
+    uuid VARCHAR(50) NOT NULL,
+    last_viewed_at DATETIME(6) NOT NULL,
+
+    CONSTRAINT pk_system_notice_view PRIMARY KEY (id),
+
+    UNIQUE KEY uq_system_notice_view_system_notice_uuid (system_notice_id, uuid),
+
+    CONSTRAINT fk_system_notice_view_system_notice FOREIGN KEY (system_notice_id) REFERENCES system_notice(id)
 );
 
 CREATE TABLE post (
@@ -100,6 +114,7 @@ CREATE TABLE comment (
     content VARCHAR(500) NOT NULL,
     like_count BIGINT NOT NULL DEFAULT 0,
     dislike_count BIGINT NOT NULL DEFAULT 0,
+    reply_count BIGINT NOT NULL DEFAULT 0,
     is_popular BOOLEAN NOT NULL DEFAULT FALSE,
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
@@ -197,16 +212,13 @@ CREATE TABLE board_manager (
     id BIGINT NOT NULL AUTO_INCREMENT,
     board_id BIGINT NOT NULL,
     member_id BIGINT NOT NULL,
-    role VARCHAR(20) NOT NULL,
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
 
     CONSTRAINT pk_board_manager PRIMARY KEY (id),
 
     CONSTRAINT uq_board_manager_board_member UNIQUE KEY (board_id, member_id),
 
-    CONSTRAINT fk_board_manager_board FOREIGN KEY (board_id) REFERENCES board(id),
-
-    CONSTRAINT chk_board_manager_role CHECK (role IN ('MANAGER', 'SUB_MANAGER'))
+    CONSTRAINT fk_board_manager_board FOREIGN KEY (board_id) REFERENCES board(id)
 );
 
 CREATE TABLE board_member_suspension (
@@ -231,4 +243,49 @@ CREATE TABLE board_member_suspension (
         OR
         (lifted_at IS NOT NULL AND lifted_by IS NOT NULL)
     )
+);
+
+CREATE TABLE tag (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    board_id BIGINT NOT NULL,
+    name VARCHAR(20) NOT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+
+    CONSTRAINT pk_tag PRIMARY KEY (id),
+
+    CONSTRAINT uk_tag_board_name UNIQUE (board_id, name),
+
+    CONSTRAINT fk_tag_board FOREIGN KEY (board_id) REFERENCES board (id)
+);
+
+CREATE TABLE post_tag (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    post_id BIGINT NOT NULL,
+    tag_id BIGINT NOT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    deleted_at DATETIME(6) NULL,
+
+    CONSTRAINT pk_post_tag PRIMARY KEY (id),
+
+    CONSTRAINT uk_post_tag_post_tag UNIQUE (post_id, tag_id),
+
+    CONSTRAINT fk_post_tag_post FOREIGN KEY (post_id) REFERENCES post (id),
+
+    CONSTRAINT fk_post_tag_tag FOREIGN KEY (tag_id) REFERENCES tag (id)
+);
+
+CREATE TABLE post_tag_vote (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    member_id BIGINT NOT NULL,
+    post_tag_id BIGINT NOT NULL,
+    vote_type VARCHAR(20) NOT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+
+    CONSTRAINT pk_post_tag_vote PRIMARY KEY (id),
+
+    CONSTRAINT uk_post_tag_vote_member_post_tag UNIQUE (member_id, post_tag_id),
+
+    CONSTRAINT chk_post_tag_vote_type CHECK (vote_type IN ('RELEVANT', 'IRRELEVANT')),
+
+    CONSTRAINT fk_post_tag_vote_post_tag FOREIGN KEY (post_tag_id) REFERENCES post_tag (id)
 );

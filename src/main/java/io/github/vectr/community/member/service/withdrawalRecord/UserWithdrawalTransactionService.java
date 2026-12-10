@@ -1,9 +1,13 @@
 package io.github.vectr.community.member.service.withdrawalRecord;
 
 import io.github.vectr.community.common.exception.BusinessException;
-import io.github.vectr.community.config.security.HmacService;
 import io.github.vectr.community.community.api.board.BoardFavoriteCommandService;
 import io.github.vectr.community.community.api.board.BoardManagerCommandService;
+import io.github.vectr.community.config.security.HmacService;
+import io.github.vectr.community.log.api.LogCommandService;
+import io.github.vectr.community.log.enums.LogActionType;
+import io.github.vectr.community.log.enums.LogActorRole;
+import io.github.vectr.community.log.enums.LogTargetType;
 import io.github.vectr.community.member.config.MemberPolicyProperties;
 import io.github.vectr.community.member.entity.Member;
 import io.github.vectr.community.member.entity.WithdrawalRecord;
@@ -33,6 +37,7 @@ public class UserWithdrawalTransactionService {
     private final BoardManagerCommandService boardManagerCommandService;
     private final BoardFavoriteCommandService boardFavoriteCommandService;
     private final NotificationCommandService notificationCommandService;
+    private final LogCommandService logCommandService;
     private final HmacService hmacService;
 
     private final MemberPolicyProperties memberPolicyProperties;
@@ -93,6 +98,17 @@ public class UserWithdrawalTransactionService {
 
         // 4.5. Profile 삭제
         profileRepository.deleteByMember_Id(memberId);
+
+        // 5. 회원 탈퇴 로그 생성
+        logCommandService.createLog(
+                memberId,
+                LogActorRole.USER,
+                null,
+                memberId,
+                LogTargetType.MEMBER,
+                LogActionType.DELETE,
+                "회원 탈퇴"
+        );
 
         // 5. keycloakSub 반환
         return keycloakSub;

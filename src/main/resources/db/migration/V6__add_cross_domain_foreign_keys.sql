@@ -9,6 +9,12 @@ ALTER TABLE message
 ALTER TABLE notification
     ADD CONSTRAINT fk_notification_receiver FOREIGN KEY (receiver_id) REFERENCES member(id);
 
+ALTER TABLE notification
+    ADD CONSTRAINT fk_notification_board FOREIGN KEY (board_id) REFERENCES board(id);
+
+ALTER TABLE system_notification
+    ADD CONSTRAINT fk_system_notification_sender FOREIGN KEY (sender_id) REFERENCES member(id);
+
 -- community 모듈
 ALTER TABLE system_notice
     ADD CONSTRAINT fk_system_notice_member FOREIGN KEY (member_id) REFERENCES member(id);
@@ -44,6 +50,13 @@ ALTER TABLE board_member_suspension
     ADD CONSTRAINT fk_board_member_suspension_lifted_by FOREIGN KEY (lifted_by) REFERENCES member(id),
     ADD CONSTRAINT fk_board_member_suspension_created_by FOREIGN KEY (created_by) REFERENCES member(id);
 
--- admin 컴포넌트
-ALTER TABLE management_log
-    ADD CONSTRAINT fk_management_log_actor FOREIGN KEY (actor_id) REFERENCES member(id);
+ALTER TABLE post_tag_vote
+    ADD CONSTRAINT fk_post_tag_vote_member FOREIGN KEY (member_id) REFERENCES member (id);
+
+
+-- log 모듈
+ALTER TABLE action_log
+    ADD CONSTRAINT fk_action_log_member FOREIGN KEY (actor_id) REFERENCES member (id);
+
+ALTER TABLE action_log
+    ADD CONSTRAINT fk_action_log_board FOREIGN KEY (board_id) REFERENCES board (id);

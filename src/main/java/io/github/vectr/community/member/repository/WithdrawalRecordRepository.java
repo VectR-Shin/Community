@@ -17,7 +17,7 @@ public interface WithdrawalRecordRepository extends JpaRepository<WithdrawalReco
     boolean existsByProviderAndProviderSubHashAndBlockedUntilAfter(MemberProvider provider, String providerSubHash, Instant now);
 
     // 현재 시점을 기준으로 expire 된 withdrawal_record 기록 제거
-    @Modifying(clearAutomatically = true)
+    @Modifying
     @Query("""
         DELETE FROM WithdrawalRecord wr
         WHERE wr.blockedUntil <= :now

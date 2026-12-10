@@ -8,6 +8,12 @@ import org.springframework.http.HttpStatus;
 @Getter
 @RequiredArgsConstructor
 public enum ProfileErrorCode implements ErrorCode {
+    PRIVATE_PROFILE(
+            HttpStatus.FORBIDDEN,
+            "PRIVATE_PROFILE",
+            "비공개 프로필은 조회할 수 없습니다."
+    ),
+
     INVALID_PROFILE_UPDATE_REQUEST(
             HttpStatus.BAD_REQUEST,
             "INVALID_PROFILE_UPDATE_REQUEST",

@@ -1,0 +1,3 @@
+community:
+  view:
+    deduplication-period: 24h

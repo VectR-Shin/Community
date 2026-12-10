@@ -45,4 +45,8 @@ public class PostReaction extends BaseCreatedAtEntity {
         this.post = Objects.requireNonNull(post);
         this.reactionType = Objects.requireNonNull(reactionType);
     }
+
+    public void changeReactionType(ReactionType newType) {
+        this.reactionType = Objects.requireNonNull(newType);
+    }
 }

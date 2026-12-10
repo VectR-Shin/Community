@@ -1,13 +1,12 @@
 package io.github.vectr.community.member.service.suspension;
 
 import io.github.vectr.community.common.exception.BusinessException;
-import io.github.vectr.community.member.api.suspension.SuspensionQueryService;
+import io.github.vectr.community.member.api.service.suspension.SuspensionQueryService;
 import io.github.vectr.community.common.dto.CurrentSuspensionResponseDTO;
 import io.github.vectr.community.member.dto.suspension.SuspensionResponseDTO;
 import io.github.vectr.community.member.exception.MemberSuspensionErrorCode;
 import io.github.vectr.community.member.repository.MemberSuspensionRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.parameters.P;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

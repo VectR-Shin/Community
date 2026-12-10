@@ -5,6 +5,7 @@ import io.github.vectr.community.community.entity.board.Board;
 import io.github.vectr.community.community.entity.board.BoardCategory;
 import io.github.vectr.community.community.entity.post.Post;
 import io.github.vectr.community.community.enums.PostType;
+import io.github.vectr.community.community.repository.jpa.post.PostRepository;
 import io.github.vectr.community.member.entity.Member;
 import io.github.vectr.community.member.enums.MemberRole;
 import jakarta.persistence.EntityManager;
@@ -115,7 +116,7 @@ class PostRepositoryTest {
 
         // when
         Page<Post> result = postRepository
-                .findAllByMemberIdAndPostTypeAndBoardNotDeleted(
+                .findPostsByMemberIdAndPostType(
                         memberId,
                         PostType.POST,
                         PageRequest.of(0, 10)
@@ -150,7 +151,7 @@ class PostRepositoryTest {
 
         // when
         Page<Post> result = postRepository
-                .findAllByMemberIdAndPostTypeAndBoardNotDeleted(
+                .findPostsByMemberIdAndPostType(
                         memberId,
                         PostType.POST,
                         PageRequest.of(0, 10)
@@ -192,7 +193,7 @@ class PostRepositoryTest {
 
         // when
         Page<Post> result = postRepository
-                .findAllByMemberIdAndPostTypeAndBoardNotDeleted(
+                .findPostsByMemberIdAndPostType(
                         memberId,
                         PostType.POST,
                         pageable
@@ -221,7 +222,7 @@ class PostRepositoryTest {
 
         // when
         Page<Post> result = postRepository
-                .findAllByMemberIdAndPostTypeAndBoardNotDeleted(
+                .findPostsByMemberIdAndPostType(
                         memberId,
                         PostType.POST,
                         PageRequest.of(0, 10)

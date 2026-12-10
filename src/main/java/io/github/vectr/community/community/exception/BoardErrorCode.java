@@ -8,6 +8,18 @@ import org.springframework.http.HttpStatus;
 @Getter
 @RequiredArgsConstructor
 public enum BoardErrorCode implements ErrorCode {
+    BOARD_READ_ONLY(
+            HttpStatus.UNAUTHORIZED,
+            "BOARD_READ_ONLY",
+            "게시판이 읽기 전용 상태입니다."
+    ),
+
+    DUPLICATE_BOARD_NAME(
+            HttpStatus.CONFLICT,
+            "DUPLICATE_BOARD_NAME",
+            "이미 사용 중인 게시판명입니다."
+    ),
+
     BOARD_NOT_FOUND(
             HttpStatus.NOT_FOUND,
             "BOARD_NOT_FOUND",

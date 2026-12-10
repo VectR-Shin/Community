@@ -1,14 +1,17 @@
 
 package io.github.vectr.community.config.security.oauth2.logout;
 
+import io.github.vectr.community.config.security.oauth2.user.CustomOidcUser;
+import io.github.vectr.community.log.api.LogCommandService;
+import io.github.vectr.community.log.enums.LogActionType;
+import io.github.vectr.community.log.enums.LogActorRole;
+import io.github.vectr.community.log.enums.LogTargetType;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
 import org.springframework.stereotype.Component;
 
@@ -17,6 +20,8 @@ import java.io.IOException;
 @Component
 @RequiredArgsConstructor
 public class CustomLogoutSuccessHandler implements LogoutSuccessHandler {
+
+    private final LogCommandService logCommandService;
 
     private final CustomOidcLogoutSuccessHandler oidcLogoutSuccessHandler;
 
@@ -27,15 +32,22 @@ public class CustomLogoutSuccessHandler implements LogoutSuccessHandler {
             Authentication authentication
     ) throws IOException, ServletException {
 
-        // 1. 애플리케이션 세션 정리
-        /* SecurityConfig 에서 설정으로 처리함
-        HttpSession session = request.getSession(false);
+        // 1. 로그아웃 로그 기록
+        if (authentication != null
+                && authentication.getPrincipal() instanceof CustomOidcUser principal) {
 
-        if (session != null) {
-            session.invalidate();
+            Long memberId = principal.getMemberId();
+
+            logCommandService.createLog(
+                    memberId,
+                    LogActorRole.USER,
+                    null,
+                    memberId,
+                    LogTargetType.MEMBER,
+                    LogActionType.LOGOUT,
+                    "로그아웃"
+            );
         }
-
-        SecurityContextHolder.clearContext();*/
 
         // 2. JSESSIONID 쿠키 삭제
         Cookie cookie = new Cookie("JSESSIONID", null);

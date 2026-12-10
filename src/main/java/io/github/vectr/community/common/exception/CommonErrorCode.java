@@ -7,6 +7,24 @@ import org.springframework.http.HttpStatus;
 @Getter
 @RequiredArgsConstructor
 public enum CommonErrorCode implements ErrorCode {
+    INVALID_TIME_RANGE(
+            HttpStatus.BAD_REQUEST,
+            "INVALID_TIME_RANGE",
+            "검색 시작 시각은 종료 시각보다 빨라야 합니다."
+    ),
+
+    INVALID_SEARCH_CONDITION(
+            HttpStatus.BAD_REQUEST,
+            "INVALID_SEARCH_CONDITION",
+            "검색 조건이 올바르지 않습니다."
+    ),
+
+    INVALID_SEARCH_KEYWORD(
+            HttpStatus.BAD_REQUEST,
+            "INVALID_SEARCH_KEYWORD",
+            "검색어가 올바르지 않습니다."
+    ),
+
     INVALID_REQUEST(
             HttpStatus.BAD_REQUEST,
             "INVALID_REQUEST",

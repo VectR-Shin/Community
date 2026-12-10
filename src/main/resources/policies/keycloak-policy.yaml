@@ -1,0 +1,4 @@
+community:
+  keycloak:
+    unverified-account:
+      expiration: 24h

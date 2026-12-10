@@ -1,5 +1,7 @@
 package io.github.vectr.community.community.dto.post;
 
+import io.github.vectr.community.community.entity.post.Post;
+
 import java.time.Instant;
 
 public record PostSummaryResponseDTO(
@@ -8,6 +10,7 @@ public record PostSummaryResponseDTO(
         String boardName,
         long authorId,
         String authorNickname,
+        boolean authorWithdrawn,
         String title,
         long viewCount,
         long commentCount,
@@ -15,4 +18,26 @@ public record PostSummaryResponseDTO(
         long dislikeCount,
         boolean isPopular,
         Instant createdAt
-) {}
+) {
+    public static PostSummaryResponseDTO from(
+            Post post,
+            String authorNickname,
+            boolean authorWithdrawn
+    ) {
+        return new PostSummaryResponseDTO(
+                post.getId(),
+                post.getBoard().getId(),
+                post.getBoard().getName(),
+                post.getMemberId(),
+                authorNickname,
+                authorWithdrawn,
+                post.getTitle(),
+                post.getViewCount(),
+                post.getCommentCount(),
+                post.getLikeCount(),
+                post.getDislikeCount(),
+                post.isPopular(),
+                post.getCreatedAt()
+        );
+    }
+}
