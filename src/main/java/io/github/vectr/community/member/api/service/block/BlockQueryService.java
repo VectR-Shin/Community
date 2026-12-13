@@ -3,6 +3,8 @@ package io.github.vectr.community.member.api.service.block;
 import io.github.vectr.community.common.dto.PageResponseDTO;
 import io.github.vectr.community.member.dto.block.BlockedUserResponseDTO;
 
+import java.util.List;
+
 public interface BlockQueryService {
 
     // 차단한 사용자인지 확인
@@ -16,4 +18,7 @@ public interface BlockQueryService {
             Long memberId,
             int page, int size
     );
+
+    // 현재 사용자가 차단한 회원 ID 목록 조회
+    List<Long> findBlockedMemberIds(Long memberId);
 }

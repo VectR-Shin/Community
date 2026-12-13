@@ -40,4 +40,26 @@ public record PostSummaryResponseDTO(
                 post.getCreatedAt()
         );
     }
+
+    public static PostSummaryResponseDTO from(
+            PostSummaryProjection post,
+            String authorNickname,
+            boolean authorWithdrawn
+    ) {
+        return new PostSummaryResponseDTO(
+                post.postId(),
+                post.boardId(),
+                post.boardName(),
+                post.authorId(),
+                authorNickname,
+                authorWithdrawn,
+                post.title(),
+                post.viewCount(),
+                post.commentCount(),
+                post.likeCount(),
+                post.dislikeCount(),
+                post.isPopular(),
+                post.createdAt()
+        );
+    }
 }

@@ -2,6 +2,7 @@ package io.github.vectr.community.community.repository.jpa.post;
 
 import io.github.vectr.community.community.entity.post.Post;
 import io.github.vectr.community.community.enums.PostType;
+import io.github.vectr.community.community.repository.queryDSL.post.PostRepositoryCustom;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -9,9 +10,10 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
 import java.util.Optional;
 
-public interface PostRepository extends JpaRepository<Post, Long> {
+public interface PostRepository extends JpaRepository<Post, Long>, PostRepositoryCustom {
     // postType(POST, NOTICE)에 해당하는 게시글을 id 로 찾기
     Optional<Post> findByIdAndPostTypeAndDeletedAtIsNull(Long postId, PostType postType);
 
@@ -62,6 +64,7 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     )
     int incrementCommentCount(Long postId);
 
+
     // 원자적 UPDATE 로 댓글 수 감소
     @Modifying
     @Query("""
@@ -71,4 +74,59 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     """
     )
     int decrementCommentCount(Long postId);
+
+
+    @Modifying
+    @Query("""
+    UPDATE Post p
+    SET p.isPopular = true
+    WHERE p.postType = io.github.vectr.community.community.enums.PostType.POST
+      AND p.deletedAt IS NULL
+      AND EXISTS (
+          SELECT 1
+          FROM Board b
+          WHERE b.id = p.board.id
+            AND b.deletedAt IS NULL
+      )
+      AND p.createdAt > :cutoff
+      AND p.createdAt = p.updatedAt
+      AND p.isPopular = false
+      AND (
+          p.viewCount
+          + p.likeCount * 50
+          - p.dislikeCount * 30
+      ) >= :threshold
+    """)
+    int markPopularPosts(
+            @Param("cutoff") Instant cutoff,
+            @Param("threshold") long threshold
+    );
+
+
+    // 인기글 해제
+    @Modifying
+    @Query("""
+    UPDATE Post p
+    SET p.isPopular = false
+    WHERE p.postType = io.github.vectr.community.community.enums.PostType.POST
+      AND p.deletedAt IS NULL
+      AND EXISTS (
+          SELECT 1
+          FROM Board b
+          WHERE b.id = p.board.id
+            AND b.deletedAt IS NULL
+      )
+      AND p.createdAt > :cutoff
+      AND p.createdAt = p.updatedAt
+      AND p.isPopular = true
+      AND (
+          p.viewCount
+          + p.likeCount * 50
+          - p.dislikeCount * 30
+      ) < :threshold
+    """)
+    int unmarkPopularPosts(
+            @Param("cutoff") Instant cutoff,
+            @Param("threshold") long threshold
+    );
 }

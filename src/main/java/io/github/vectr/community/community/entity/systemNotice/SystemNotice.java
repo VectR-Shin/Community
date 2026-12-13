@@ -43,10 +43,12 @@ public class SystemNotice extends BaseTimeEntity {
 
     public void changeTitle(String title) {
         this.title = Objects.requireNonNull(title);
+        updateTimestamp();
     }
 
     public void changeContent(String content) {
         this.content = Objects.requireNonNull(content);
+        updateTimestamp();
     }
 
     public void delete() {

@@ -1,0 +1,12 @@
+community:
+  post:
+    popular:
+      cron: "0 */10 * * * *"
+      duration: 72h
+      threshold: 100
+
+  comment:
+    popular:
+      cron: "0 */10 * * * *"
+      duration: 12h
+      threshold: 100

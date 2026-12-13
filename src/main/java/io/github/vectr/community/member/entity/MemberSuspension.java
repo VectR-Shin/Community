@@ -75,15 +75,20 @@ public class MemberSuspension extends BaseTimeEntity {
         Objects.requireNonNull(liftedBy);
 
         if (isLifted()) {
-            throw new BusinessException(MemberSuspensionErrorCode.MEMBER_SUSPENSION_ALREADY_LIFTED);
+            throw new BusinessException(
+                    MemberSuspensionErrorCode.MEMBER_SUSPENSION_ALREADY_LIFTED
+            );
         }
 
         if (isExpired()) {
-            throw new BusinessException(MemberSuspensionErrorCode.MEMBER_NOT_SUSPENDED);
+            throw new BusinessException(
+                    MemberSuspensionErrorCode.MEMBER_NOT_SUSPENDED
+            );
         }
 
         this.liftedBy = liftedBy;
         this.liftedAt = Instant.now();
+        updateTimestamp();
     }
 
     public boolean isLifted() {

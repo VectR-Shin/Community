@@ -56,8 +56,9 @@ public class Comment extends BaseTimeEntity {
 
     public void changeContent(String content) {
         this.content = Objects.requireNonNull(content);
+        this.popular = false;
+        updateTimestamp();
     }
-
     public void changePopular(boolean popular) {
         this.popular = popular;
     }

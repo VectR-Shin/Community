@@ -8,6 +8,12 @@ import org.springframework.http.HttpStatus;
 @Getter
 @RequiredArgsConstructor
 public enum TagErrorCode implements ErrorCode {
+    INVALID_TAG_IDS(
+            HttpStatus.BAD_REQUEST,
+            "INVALID_TAG_IDS",
+            "유효하지 않은 태그가 포함되어 있습니다."
+    ),
+
     TAG_NOT_FOUND(
             HttpStatus.NOT_FOUND,
             "TAG_NOT_FOUND",
@@ -24,6 +30,12 @@ public enum TagErrorCode implements ErrorCode {
             HttpStatus.BAD_REQUEST,
             "TAG_LIMIT_EXCEEDED",
             "태그 등록 가능 개수를 초과했습니다."
+    ),
+
+    DUPLICATE_TAG_IDS(
+            HttpStatus.BAD_REQUEST,
+            "DUPLICATE_TAG_IDS",
+            "동일한 태그를 중복 지정할 수 없습니다."
     ),
 
     DUPLICATE_TAG_NAME(

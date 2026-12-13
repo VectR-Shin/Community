@@ -56,6 +56,7 @@ spring:
       - classpath:policies/cookie-policy.yaml
       - classpath:policies/view_count_policy.yaml
       - classpath:policies/block-policy.yaml
+      - classpath:policies/popular-policy.yaml
 
 logging:
   level:

@@ -74,10 +74,14 @@ public class Post extends BaseTimeEntity {
 
     public void changeTitle(String title) {
         this.title = Objects.requireNonNull(title);
+        this.isPopular = false;
+        updateTimestamp();
     }
 
     public void changeContent(String content) {
         this.content = Objects.requireNonNull(content);
+        this.isPopular = false;
+        updateTimestamp();
     }
 
     public void changePostType(PostType postType) {

@@ -22,5 +22,5 @@ public record PostCreateRequestDTO(
 
         @NotNull
         @Size(max = 5)
-        List<Long> tagIds
+        List<@NotNull @Positive Long> tagIds
 ) {}

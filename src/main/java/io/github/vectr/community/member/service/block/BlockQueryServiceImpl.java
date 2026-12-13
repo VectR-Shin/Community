@@ -14,6 +14,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class BlockQueryServiceImpl implements BlockQueryService {
@@ -41,6 +43,7 @@ public class BlockQueryServiceImpl implements BlockQueryService {
 
     // 차단한 사용자 목록 조회
     @Override
+    @Transactional(readOnly = true)
     public PageResponseDTO<BlockedUserResponseDTO> getBlockedUsers(
             Long memberId,
             int page, int size
@@ -55,5 +58,12 @@ public class BlockQueryServiceImpl implements BlockQueryService {
                 blockRepository.findBlockedUsers(memberId, pageable);
 
         return PageResponseDTO.from(blockedUsers);
+    }
+
+    // 현재 사용자가 차단한 회원 ID 목록 조회
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> findBlockedMemberIds(Long memberId) {
+        return blockRepository.findBlockedMemberIds(memberId);
     }
 }

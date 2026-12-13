@@ -53,9 +53,11 @@ public class Profile extends BaseTimeEntity {
 
     public void updateNickname(String nickname) {
         this.nickname = Objects.requireNonNull(nickname);
+        updateTimestamp();
     }
 
     public void updatePublic(boolean isPublicProfile) {
         this.isPublicProfile = isPublicProfile;
+        updateTimestamp();
     }
 }

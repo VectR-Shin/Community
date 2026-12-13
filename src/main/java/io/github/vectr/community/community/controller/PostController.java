@@ -5,6 +5,7 @@ import io.github.vectr.community.community.api.post.PostCommandService;
 import io.github.vectr.community.community.api.post.PostQueryService;
 import io.github.vectr.community.community.dto.post.PostCreateRequestDTO;
 import io.github.vectr.community.community.dto.post.PostResponseDTO;
+import io.github.vectr.community.community.dto.post.PostSearchRequestDTO;
 import io.github.vectr.community.community.dto.post.PostSummaryResponseDTO;
 import io.github.vectr.community.config.security.oauth2.user.CustomOidcUser;
 import jakarta.validation.Valid;
@@ -68,5 +69,25 @@ public class PostController {
         URI location = URI.create("/posts/" + postResponseDTO.postId());
 
         return ResponseEntity.created(location).body(postResponseDTO);
+    }
+
+    // 게시글 목록 검색 및 조회
+    @GetMapping("/posts")
+    public PageResponseDTO<PostSummaryResponseDTO> getPosts(
+            @AuthenticationPrincipal CustomOidcUser principal,
+            @ModelAttribute @Valid PostSearchRequestDTO postSearchRequestDTO,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size
+    ) {
+        Long memberId = principal == null
+                ? null
+                : principal.getMemberId();
+
+        return postQueryService.getPosts(
+                memberId,
+                postSearchRequestDTO,
+                page,
+                size
+        );
     }
 }

@@ -8,6 +8,12 @@ import org.springframework.http.HttpStatus;
 @Getter
 @RequiredArgsConstructor
 public enum PostErrorCode implements ErrorCode {
+    BOARD_ID_REQUIRED(
+            HttpStatus.BAD_REQUEST,
+            "BOARD_ID_REQUIRED",
+            "태그 검색 시 게시판을 지정해야 합니다."
+    ),
+
     POST_NOT_FOUND(
             HttpStatus.NOT_FOUND,
             "POST_NOT_FOUND",

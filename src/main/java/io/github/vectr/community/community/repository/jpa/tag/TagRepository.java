@@ -26,4 +26,7 @@ public interface TagRepository extends JpaRepository<Tag, Long> {
 
     // 특정 게시판에 속한 태그 리스트 조회
     List<Tag> findAllByBoard_IdAndIdIn(Long boardId, Collection<Long> tagIds);
+
+    // 특정 게시판에 속한 태그가 리스트에서 몇 개인지 조회
+    long countByBoard_IdAndIdIn(Long boardId, Collection<Long> tagIds);
 }

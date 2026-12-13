@@ -59,15 +59,21 @@ public class BoardMemberSuspension extends BaseTimeEntity {
 
     public void lift(Long liftedBy) {
         if (isLifted()) {
-            throw new BusinessException(BoardSuspensionErrorCode.MEMBER_BOARD_SUSPENSION_ALREADY_LIFTED);
+            throw new BusinessException(
+                    BoardSuspensionErrorCode.MEMBER_BOARD_SUSPENSION_ALREADY_LIFTED
+            );
         }
 
         if (isExpired()) {
-            throw new BusinessException(BoardSuspensionErrorCode.MEMBER_NOT_BOARD_SUSPENDED);
+            throw new BusinessException(
+                    BoardSuspensionErrorCode.MEMBER_NOT_BOARD_SUSPENDED
+            );
         }
 
         this.liftedBy = Objects.requireNonNull(liftedBy);
         this.liftedAt = Instant.now();
+
+        updateTimestamp();
     }
 
     public boolean isLifted() {

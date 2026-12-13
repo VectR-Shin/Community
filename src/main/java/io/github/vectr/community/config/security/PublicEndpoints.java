@@ -7,7 +7,8 @@ public final class PublicEndpoints {
     public static final String[] GET = {
             "/system-notices",
             "/system-notices/{systemNoticeId}",
-            "/categories"
+            "/categories",
+            "/posts"
     };
 
     public static final String[] POST = {
