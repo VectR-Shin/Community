@@ -1,7 +1,9 @@
 package io.github.vectr.community.community.repository.jpa.comment;
 
 import io.github.vectr.community.community.entity.comment.Comment;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -18,6 +20,21 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
     // 특정 게시글의 유효한 최상위 댓글 단건 조회
     Optional<Comment> findByIdAndPostIdAndDeletedAtIsNullAndParentIsNull(Long commentId, Long postId);
 
+
+    // 특정 게시글의 유효한 최상위 댓글 조회 및 비관적 쓰기 락 획득
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+    SELECT c
+    FROM Comment c
+    WHERE c.id = :commentId
+      AND c.post.id = :postId
+      AND c.deletedAt IS NULL
+      AND c.parent IS NULL
+    """)
+    Optional<Comment> findParentCommentForUpdate(
+            @Param("commentId") Long commentId,
+            @Param("postId") Long postId
+    );
 
     // 부모 댓글의 대댓글 수 증가
     @Modifying

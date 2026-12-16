@@ -14,7 +14,5 @@ public interface SystemNoticeQueryService {
     );
 
     // 전체 공지글 상세 조회
-    SystemNoticeResponseDTO getSystemNotice(
-            Long systemNoticeId, String uuid
-    );
+    SystemNoticeResponseDTO getSystemNotice(Long systemNoticeId, String uuid);
 }

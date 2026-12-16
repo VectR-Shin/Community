@@ -74,14 +74,12 @@ public class Post extends BaseTimeEntity {
 
     public void changeTitle(String title) {
         this.title = Objects.requireNonNull(title);
-        this.isPopular = false;
-        updateTimestamp();
+        markAsEdited();
     }
 
     public void changeContent(String content) {
         this.content = Objects.requireNonNull(content);
-        this.isPopular = false;
-        updateTimestamp();
+        markAsEdited();
     }
 
     public void changePostType(PostType postType) {
@@ -92,11 +90,32 @@ public class Post extends BaseTimeEntity {
         this.isPopular = isPopular;
     }
 
+    public void incrementLikeCount() {
+        this.likeCount++;
+    }
+
+    public void decrementLikeCount() {
+        this.likeCount--;
+    }
+
+    public void incrementDislikeCount() {
+        this.dislikeCount++;
+    }
+
+    public void decrementDislikeCount() {
+        this.dislikeCount--;
+    }
+
     public void delete() {
         this.deletedAt = Instant.now();
     }
 
     public void restore() {
         this.deletedAt = null;
+    }
+
+    public void markAsEdited() {
+        this.isPopular = false;
+        updateTimestamp();
     }
 }

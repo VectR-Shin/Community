@@ -8,19 +8,21 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 public record NotificationCreateRequestDTO(
-        @Positive
+
+        @Positive(message = "{validation.notification.boardId.positive}")
         Long boardId,
 
-        @NotNull
+        @NotNull(message = "{validation.notification.actionType.notNull}")
         NotificationActionType actionType,
 
-        @NotBlank
-        @Size(max = 200)
+        @NotBlank(message = "{validation.notification.content.notBlank}")
+        @Size(max = 200, message = "{validation.notification.content.size}")
         String content,
 
-        @NotNull
+        @NotNull(message = "{validation.notification.targetType.notNull}")
         NotificationTargetType targetType,
 
-        @Positive
+        @Positive(message = "{validation.notification.targetId.positive}")
         Long targetId
+
 ) {}

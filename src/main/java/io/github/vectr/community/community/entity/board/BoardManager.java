@@ -11,8 +11,8 @@ import java.util.Objects;
         name = "board_manager",
         uniqueConstraints = {
                 @UniqueConstraint(
-                        name = "uq_board_manager_board_member",
-                        columnNames = {"board_id", "member_id"}
+                        name = "uq_board_manager_member",
+                        columnNames = {"member_id"}
                 )
         }
 )

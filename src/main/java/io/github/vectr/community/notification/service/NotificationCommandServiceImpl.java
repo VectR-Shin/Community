@@ -141,15 +141,19 @@ public class NotificationCommandServiceImpl implements NotificationCommandServic
     @Override
     @Transactional
     public void readNotification(Long memberId, Long notificationId) {
-        Notification notification = notificationRepository
-                .findByIdAndReceiverId(notificationId, memberId)
-                .orElseThrow(() ->
-                        new BusinessException(NotificationErrorCode.NOTIFICATION_NOT_FOUND)
-                );
+        int updatedCount = notificationRepository.readNotification(
+                notificationId,
+                memberId
+        );
 
-        // 읽지 않은 알림을 읽음 처리
-        if (!notification.isRead()) {
-            notification.readNotification();
+        if (updatedCount == 0) {
+            if (!notificationRepository.existsByIdAndReceiverId(
+                    notificationId, memberId
+            )) {
+                throw new BusinessException(
+                        NotificationErrorCode.NOTIFICATION_NOT_FOUND
+                );
+            }
         }
     }
 

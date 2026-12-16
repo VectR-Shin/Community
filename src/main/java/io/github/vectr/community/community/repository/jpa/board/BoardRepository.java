@@ -1,11 +1,14 @@
 package io.github.vectr.community.community.repository.jpa.board;
 
 import io.github.vectr.community.community.entity.board.Board;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface BoardRepository extends JpaRepository<Board, Long> {
@@ -17,6 +20,18 @@ public interface BoardRepository extends JpaRepository<Board, Long> {
 
     // 삭제되지 않은 게시판 조회
     Optional<Board> findByIdAndDeletedAtIsNull(Long boardId);
+
+    // 유효한 게시판 조회 및 비관적 쓰기 락 획득
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+    SELECT b
+    FROM Board b
+    WHERE b.id = :boardId
+      AND b.deletedAt IS NULL
+    """)
+    Optional<Board> findByIdAndDeletedAtIsNullForUpdate(
+            @Param("boardId") Long boardId
+    );
 
     // 게시판 즐겨찾기 수 증가
     @Modifying
@@ -37,4 +52,16 @@ public interface BoardRepository extends JpaRepository<Board, Long> {
               AND b.favoriteCount > 0
     """)
     int decrementFavoriteCount(@Param("boardId") Long boardId);
+
+    // 여러 게시판의 즐겨찾기 수 감소
+    @Modifying
+    @Query("""
+    UPDATE Board b
+    SET b.favoriteCount = b.favoriteCount - 1
+    WHERE b.id IN :boardIds
+      AND b.favoriteCount > 0
+    """)
+    int decrementFavoriteCounts(
+            @Param("boardIds") List<Long> boardIds
+    );
 }

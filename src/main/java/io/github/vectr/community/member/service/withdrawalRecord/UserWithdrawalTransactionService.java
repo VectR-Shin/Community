@@ -44,16 +44,19 @@ public class UserWithdrawalTransactionService {
 
     @Transactional
     public String withdraw(Long memberId, MemberProvider provider, String providerSub) {
-        // 1. 회원 조회
-        Member member = memberRepository.findById(memberId)
+        // 1. 회원 조회 및 비관적 쓰기 락 획득
+        Member member = memberRepository.findByIdForUpdate(memberId)
                 .orElseThrow(() ->
-                        // 1.1. 존재하지 않는 회원 처리
-                        new BusinessException(MemberErrorCode.MEMBER_NOT_FOUND)
+                        new BusinessException(
+                                MemberErrorCode.MEMBER_NOT_FOUND
+                        )
                 );
 
         // 1.2. 이미 탈퇴한 회원 처리
         if (member.isDeleted()) {
-            throw new BusinessException(MemberErrorCode.MEMBER_ALREADY_WITHDRAWN);
+            throw new BusinessException(
+                    MemberErrorCode.MEMBER_ALREADY_WITHDRAWN
+            );
         }
 
         // 1.3. keycloakSub 조회
@@ -91,7 +94,7 @@ public class UserWithdrawalTransactionService {
         boardFavoriteCommandService.deleteAllBoardFavoriteByMemberId(memberId);
 
         // 4.3. Block 정보 삭제(지정자, 대상자인 모든 경우에 대해)
-        blockRepository.deleteAllByBlocker_IdOrBlocked_Id(memberId, memberId);
+        blockRepository.deleteAllByMemberId(memberId);
 
         // 4.4. Notification 삭제
         notificationCommandService.deleteAllNotificationByReceiverId(memberId);
@@ -110,7 +113,7 @@ public class UserWithdrawalTransactionService {
                 "회원 탈퇴"
         );
 
-        // 5. keycloakSub 반환
+        // 6. keycloakSub 반환
         return keycloakSub;
     }
 }

@@ -1,6 +1,7 @@
 package io.github.vectr.community.member.service.block;
 
 import io.github.vectr.community.common.exception.BusinessException;
+import io.github.vectr.community.common.util.ConstraintViolationUtils;
 import io.github.vectr.community.log.api.LogCommandService;
 import io.github.vectr.community.log.enums.LogActionType;
 import io.github.vectr.community.log.enums.LogActorRole;
@@ -19,6 +20,7 @@ import io.github.vectr.community.member.repository.MemberRepository;
 import io.github.vectr.community.member.repository.ProfileRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,15 +46,6 @@ public class BlockCommandServiceImpl implements BlockCommandService {
     ) {
         Long blockedUserId = blockCreateRequestDTO.blockedUserId();
 
-        // 현재 사용자 유효성 확인 및 비관적 락 획득
-        Member blocker = memberRepository
-                .findActiveMemberByIdForUpdate(memberId)
-                .orElseThrow(() ->
-                        new BusinessException(
-                                MemberErrorCode.MEMBER_NOT_FOUND
-                        )
-                );
-
         // 자기 자신 차단 여부 확인
         if (memberId.equals(blockedUserId)) {
             throw new BusinessException(
@@ -60,14 +53,34 @@ public class BlockCommandServiceImpl implements BlockCommandService {
             );
         }
 
-        // 차단 대상 사용자 유효성 확인
-        Member blocked = memberRepository
-                .findByIdAndDeletedAtIsNull(blockedUserId)
+        // 비관적 쓰기 락 획득 순서 결정
+        Long firstMemberId = Math.min(memberId, blockedUserId);
+        Long secondMemberId = Math.max(memberId, blockedUserId);
+
+        // 첫 번째 회원 유효성 확인 및 비관적 쓰기 락 획득
+        Member firstMember = memberRepository
+                .findActiveMemberByIdForUpdate(firstMemberId)
                 .orElseThrow(() ->
                         new BusinessException(
                                 MemberErrorCode.MEMBER_NOT_FOUND
                         )
                 );
+
+        // 두 번째 회원 유효성 확인 및 비관적 쓰기 락 획득
+        Member secondMember = memberRepository
+                .findActiveMemberByIdForUpdate(secondMemberId)
+                .orElseThrow(() ->
+                        new BusinessException(
+                                MemberErrorCode.MEMBER_NOT_FOUND
+                        )
+                );
+
+        // 차단자와 차단 대상 구분
+        Member blocker = memberId.equals(firstMemberId)
+                ? firstMember : secondMember;
+
+        Member blocked = memberId.equals(firstMemberId)
+                ? secondMember : firstMember;
 
         // 차단 관계 중복 여부 확인
         if (blockRepository.existsByBlocker_IdAndBlocked_Id(
@@ -97,8 +110,20 @@ public class BlockCommandServiceImpl implements BlockCommandService {
         // 차단 관계 생성
         Block block = new Block(blocker, blocked);
 
-        // 차단 관계 저장
-        blockRepository.save(block);
+        // 차단 관계 저장 및 UNIQUE 제약조건 위반 처리
+        try {
+            block = blockRepository.saveAndFlush(block);
+        } catch (DataIntegrityViolationException e) {
+            if (ConstraintViolationUtils.isConstraintViolation(
+                    e, "uq_block_blocker_blocked"
+            )) {
+                throw new BusinessException(
+                        BlockErrorCode.BLOCK_ALREADY_EXISTS
+                );
+            }
+
+            throw e;
+        }
 
         // 로그 생성
         logCommandService.createLog(
@@ -124,12 +149,13 @@ public class BlockCommandServiceImpl implements BlockCommandService {
     @Transactional
     public void deleteBlock(Long memberId, Long blockedUserId) {
 
-        // 현재 사용자 유효성 확인
-        if (!memberRepository.existsByIdAndDeletedAtIsNull(memberId)) {
-            throw new BusinessException(
-                    MemberErrorCode.MEMBER_NOT_FOUND
-            );
-        }
+        // 현재 사용자 유효성 확인 및 비관적 쓰기 락 획득
+        memberRepository.findActiveMemberByIdForUpdate(memberId)
+                .orElseThrow(() ->
+                        new BusinessException(
+                                MemberErrorCode.MEMBER_NOT_FOUND
+                        )
+                );
 
         // 차단 관계 삭제 및 존재 여부 확인
         if (blockRepository.deleteBlock(memberId, blockedUserId) == 0) {

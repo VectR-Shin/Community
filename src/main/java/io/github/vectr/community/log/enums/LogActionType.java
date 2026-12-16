@@ -24,8 +24,10 @@ public enum LogActionType {
     LOGOUT,                // 로그아웃
     LIKE,                  // 추천
     DISLIKE,               // 비추천
+    REMOVE_REACTION,       // 추천 비추천 해제
     RELEVANT,              // 관련 있음
     IRRELEVANT,            // 관련 없음
+    REMOVE_VOTE,           // 태그 투표 해제
     FAVORITE,              // 즐겨찾기
     UNFAVORITE             // 즐겨찾기 해제
 }

@@ -132,7 +132,7 @@ public class PostRepositoryCustomImpl implements PostRepositoryCustom {
         return post.memberId.notIn(blockedMemberIds);
     }
 
-    // 지정된 태그를 모두 포함하는 게시글 검색 조건
+    // 지정된 모든 검색 가능 태그를 포함하는 게시글 검색 조건
     private BooleanExpression containsAllTags(List<Long> tagIds) {
         if (tagIds == null || tagIds.isEmpty()) {
             return null;
@@ -144,7 +144,8 @@ public class PostRepositoryCustomImpl implements PostRepositoryCustom {
                         .from(postTag)
                         .where(
                                 postTag.tag.id.in(tagIds),
-                                postTag.deletedAt.isNull()
+                                postTag.deletedAt.isNull(),
+                                postTag.searchable.isTrue()
                         )
                         .groupBy(postTag.post.id)
                         .having(

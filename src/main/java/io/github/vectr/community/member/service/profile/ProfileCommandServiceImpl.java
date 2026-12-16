@@ -1,6 +1,7 @@
 package io.github.vectr.community.member.service.profile;
 
 import io.github.vectr.community.common.exception.BusinessException;
+import io.github.vectr.community.common.util.ConstraintViolationUtils;
 import io.github.vectr.community.log.api.LogCommandService;
 import io.github.vectr.community.log.enums.LogActionType;
 import io.github.vectr.community.log.enums.LogActorRole;
@@ -11,7 +12,9 @@ import io.github.vectr.community.member.dto.profile.ProfileUpdateResponseDTO;
 import io.github.vectr.community.member.entity.Profile;
 import io.github.vectr.community.member.exception.ProfileErrorCode;
 import io.github.vectr.community.member.repository.ProfileRepository;
+import org.hibernate.exception.ConstraintViolationException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,8 +39,8 @@ public class ProfileCommandServiceImpl implements ProfileCommandService {
             );
         }
 
-        // 현재 사용자의 Profile 조회
-        Profile profile = profileRepository.findByMember_Id(memberId)
+        // 현재 사용자의 Profile 조회, 쓰기 락 획득
+        Profile profile = profileRepository.findByMemberIdForUpdate(memberId)
                 .orElseThrow(() -> new BusinessException(
                         ProfileErrorCode.PROFILE_NOT_FOUND
                 ));
@@ -54,13 +57,29 @@ public class ProfileCommandServiceImpl implements ProfileCommandService {
             String nickname = request.nickname();
 
             // 닉네임 중복 확인
-            if (profileRepository.existsByNicknameAndMember_IdNot(nickname, memberId)) {
+            if (profileRepository.existsByNicknameAndMember_IdNot(
+                    nickname, memberId
+            )) {
                 throw new BusinessException(
                         ProfileErrorCode.DUPLICATE_NICKNAME
                 );
             }
 
             profile.updateNickname(nickname);
+
+            try {
+                profileRepository.flush();
+            } catch (DataIntegrityViolationException e) {
+                if (ConstraintViolationUtils.isConstraintViolation(
+                        e, "uq_profile_nickname"
+                )) {
+                    throw new BusinessException(
+                            ProfileErrorCode.DUPLICATE_NICKNAME
+                    );
+                }
+
+                throw e;
+            }
         }
 
         // 프로필 공개 여부 수정

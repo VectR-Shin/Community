@@ -1,6 +1,7 @@
 package io.github.vectr.community.community.service.report;
 
 import io.github.vectr.community.common.exception.BusinessException;
+import io.github.vectr.community.common.util.ConstraintViolationUtils;
 import io.github.vectr.community.community.api.report.PostReportCommandService;
 import io.github.vectr.community.community.dto.report.ReportResultDTO;
 import io.github.vectr.community.community.entity.post.Post;
@@ -17,6 +18,7 @@ import io.github.vectr.community.community.repository.jpa.board.BoardMemberSuspe
 import io.github.vectr.community.community.dto.report.ReportRequestDTO;
 import io.github.vectr.community.log.enums.LogTargetType;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -73,8 +75,21 @@ public class PostReportCommandServiceImpl implements PostReportCommandService {
                 requestDTO.reason()
         );
 
-        postReportRepository.save(report);
+        try {
+            postReportRepository.saveAndFlush(report);
+        } catch (DataIntegrityViolationException e) {
+            if (ConstraintViolationUtils.isConstraintViolation(
+                    e, "uq_post_report_post_member"
+            )) {
+                throw new BusinessException(
+                        ReportErrorCode.DUPLICATE_REPORT_NOT_ALLOWED
+                );
+            }
 
+            throw e;
+        }
+
+        // 7. 신고 결과 반환
         return new ReportResultDTO(
                 boardId,
                 post.getId(),

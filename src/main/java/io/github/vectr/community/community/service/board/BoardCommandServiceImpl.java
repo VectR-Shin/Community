@@ -1,6 +1,7 @@
 package io.github.vectr.community.community.service.board;
 
 import io.github.vectr.community.common.exception.BusinessException;
+import io.github.vectr.community.common.util.ConstraintViolationUtils;
 import io.github.vectr.community.community.api.board.BoardCommandService;
 import io.github.vectr.community.community.dto.board.BoardCreateRequestDTO;
 import io.github.vectr.community.community.dto.board.BoardResponseDTO;
@@ -21,6 +22,7 @@ import io.github.vectr.community.member.api.service.suspension.SuspensionQuerySe
 import io.github.vectr.community.member.api.service.user.UserQueryService;
 import io.github.vectr.community.member.api.dto.user.UserSummaryResponseDTO;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -71,11 +73,36 @@ public class BoardCommandServiceImpl implements BoardCommandService {
                 boardCreateRequestDTO.description()
         );
 
-        board = boardRepository.save(board);
+        try {
+            board = boardRepository.saveAndFlush(board);
+        } catch (DataIntegrityViolationException e) {
+            if (ConstraintViolationUtils.isConstraintViolation(
+                    e, "uq_board_name"
+            )) {
+                throw new BusinessException(
+                        BoardErrorCode.DUPLICATE_BOARD_NAME
+                );
+            }
+
+            throw e;
+        }
 
         // 7. 생성자를 MANAGER 지정
         BoardManager boardManager = new BoardManager(board, memberId);
-        boardManagerRepository.save(boardManager);
+
+        try {
+            boardManagerRepository.saveAndFlush(boardManager);
+        } catch (DataIntegrityViolationException e) {
+            if (ConstraintViolationUtils.isConstraintViolation(
+                    e, "uq_board_manager_member"
+            )) {
+                throw new BusinessException(
+                        BoardManagerErrorCode.ALREADY_BOARD_MANAGER
+                );
+            }
+
+            throw e;
+        }
 
         // 8. 로그 생성
         logCommandService.createLog(

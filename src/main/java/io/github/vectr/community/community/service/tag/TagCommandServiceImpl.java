@@ -2,6 +2,7 @@ package io.github.vectr.community.community.service.tag;
 
 import io.github.vectr.community.common.exception.BusinessException;
 import io.github.vectr.community.common.exception.CommonErrorCode;
+import io.github.vectr.community.common.util.ConstraintViolationUtils;
 import io.github.vectr.community.community.api.tag.TagCommandService;
 import io.github.vectr.community.community.dto.tag.TagCreateRequestDTO;
 import io.github.vectr.community.community.dto.tag.TagResponseDTO;
@@ -18,6 +19,7 @@ import io.github.vectr.community.log.enums.LogActorRole;
 import io.github.vectr.community.log.enums.LogTargetType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,9 +39,8 @@ public class TagCommandServiceImpl implements TagCommandService {
     @Override
     @Transactional
     public TagResponseDTO createTag(Long memberId, Long boardId, TagCreateRequestDTO tagCreateRequestDTO) {
-        // 1. 유효한 게시판 조회
-        Board board
-                = boardRepository.findByIdAndDeletedAtIsNull(boardId)
+        // 1. 유효한 게시판 조회 및 비관적 쓰기 락 획득
+        Board board = boardRepository.findByIdAndDeletedAtIsNullForUpdate(boardId)
                 .orElseThrow(() ->
                         new BusinessException(BoardErrorCode.BOARD_NOT_FOUND)
                 );
@@ -64,7 +65,20 @@ public class TagCommandServiceImpl implements TagCommandService {
 
         // 5. 태그 등록
         Tag tag = new Tag(board, tagCreateRequestDTO.name());
-        tag = tagRepository.save(tag);
+
+        try {
+            tag = tagRepository.saveAndFlush(tag);
+        } catch (DataIntegrityViolationException e) {
+            if (ConstraintViolationUtils.isConstraintViolation(
+                    e, "uq_tag_board_name"
+            )) {
+                throw new BusinessException(
+                        TagErrorCode.DUPLICATE_TAG_NAME
+                );
+            }
+
+            throw e;
+        }
 
         // 6. 로그 생성
         logCommandService.createLog(

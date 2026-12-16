@@ -6,10 +6,14 @@ import jakarta.validation.constraints.Size;
 import java.time.Instant;
 
 public record SystemNotificationSearchRequestDTO(
+
         Instant startAt,
+
         Instant endAt,
+
         SystemNotificationKeywordType keywordType,
 
-        @Size(max = 100)
+        @Size(max = 100, message = "{validation.systemNotification.keyword.size}")
         String keyword
+
 ) {}

@@ -3,16 +3,22 @@ package io.github.vectr.community.community.service.post;
 import io.github.vectr.community.common.dto.PageResponseDTO;
 import io.github.vectr.community.common.exception.BusinessException;
 import io.github.vectr.community.community.api.post.PostQueryService;
+import io.github.vectr.community.community.api.post.PostViewCommandService;
+import io.github.vectr.community.community.dto.post.PostResponseDTO;
 import io.github.vectr.community.community.dto.post.PostSearchRequestDTO;
 import io.github.vectr.community.community.dto.post.PostSummaryResponseDTO;
+import io.github.vectr.community.community.dto.tag.PostTagResponseDTO;
 import io.github.vectr.community.community.entity.post.Post;
 import io.github.vectr.community.community.enums.PostKeywordType;
 import io.github.vectr.community.community.enums.PostType;
+import io.github.vectr.community.community.enums.ReactionType;
 import io.github.vectr.community.community.exception.BoardErrorCode;
 import io.github.vectr.community.community.exception.PostErrorCode;
 import io.github.vectr.community.community.exception.TagErrorCode;
 import io.github.vectr.community.community.repository.jpa.board.BoardRepository;
+import io.github.vectr.community.community.repository.jpa.post.PostReactionRepository;
 import io.github.vectr.community.community.repository.jpa.post.PostRepository;
+import io.github.vectr.community.community.repository.jpa.tag.PostTagRepository;
 import io.github.vectr.community.community.repository.jpa.tag.TagRepository;
 import io.github.vectr.community.community.dto.post.PostSummaryProjection;
 import io.github.vectr.community.member.api.dto.user.AuthorInfoDTO;
@@ -39,12 +45,15 @@ import java.util.stream.Collectors;
 public class PostQueryServiceImpl implements PostQueryService {
 
     private final PostRepository postRepository;
+    private final PostReactionRepository postReactionRepository;
+    private final PostTagRepository postTagRepository;
     private final BoardRepository boardRepository;
     private final TagRepository tagRepository;
 
     private final UserQueryService userQueryService;
     private final ProfileQueryService profileQueryService;
     private final BlockQueryService blockQueryService;
+    private final PostViewCommandService postViewCommandService;
 
     // 프로필 공개 사용자의 게시글 목록 조회
     @Override
@@ -101,6 +110,79 @@ public class PostQueryServiceImpl implements PostQueryService {
 
         // 5. 페이징 응답 생성
         return PageResponseDTO.from(content);
+    }
+
+    // 게시글 상세 조회
+    @Override
+    @Transactional
+    public PostResponseDTO getPost(Long memberId, Long postId, String uuid) {
+
+        // 1. 게시글 조회
+        Post post = postRepository
+                .findByIdAndPostTypeAndDeletedAtIsNull(
+                        postId,
+                        PostType.POST
+                )
+                .orElseThrow(() ->
+                        new BusinessException(
+                                PostErrorCode.POST_NOT_FOUND
+                        )
+                );
+
+        // 2. 게시판 유효성 확인
+        if (post.getBoard().getDeletedAt() != null) {
+            throw new BusinessException(
+                    BoardErrorCode.BOARD_NOT_FOUND
+            );
+        }
+
+        // 3. 조회수 집계
+        if (postViewCommandService.countView(postId, uuid)) {
+
+            // 조회수가 갱신된 게시글 재조회
+            post = postRepository
+                    .findByIdAndPostTypeAndDeletedAtIsNull(
+                            postId,
+                            PostType.POST
+                    )
+                    .orElseThrow(() ->
+                            new BusinessException(
+                                    PostErrorCode.POST_NOT_FOUND
+                            )
+                    );
+
+            if (post.getBoard().getDeletedAt() != null) {
+                throw new BusinessException(
+                        BoardErrorCode.BOARD_NOT_FOUND
+                );
+            }
+        }
+
+        // 4. 작성자 정보 조회
+        AuthorInfoDTO authorInfo = userQueryService
+                .getAuthorInfo(post.getMemberId());
+
+        // 5. 현재 사용자의 추천 및 비추천 정보 조회
+        ReactionType myReaction = null;
+
+        if (memberId != null) {
+            myReaction = postReactionRepository
+                    .findReactionType(memberId, postId)
+                    .orElse(null);
+        }
+
+        // 6. 게시글에 적용된 태그 및 투표 정보 조회
+        List<PostTagResponseDTO> tags =
+                postTagRepository.findPostTagResponses(postId, memberId);
+
+        // 7. Response DTO 생성 및 반환
+        return PostResponseDTO.from(
+                post,
+                authorInfo.nickname(),
+                authorInfo.withdrawn(),
+                myReaction,
+                tags
+        );
     }
 
     // 게시글 목록 검색 및 조회

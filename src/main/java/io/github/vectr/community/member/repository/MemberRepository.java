@@ -15,6 +15,17 @@ import java.util.Optional;
 
 public interface MemberRepository extends JpaRepository<Member, Long> {
 
+    // 회원 조회 및 비관적 쓰기 락 획득
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+    SELECT m
+    FROM Member m
+    WHERE m.id = :memberId
+    """)
+    Optional<Member> findByIdForUpdate(
+            @Param("memberId") Long memberId
+    );
+
     // keycloakSub 값을 기반으로 사용자 조회
     Optional<Member> findByKeycloakSub(String keycloakSub);
 

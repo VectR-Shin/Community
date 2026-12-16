@@ -67,23 +67,25 @@ public class CommentReport extends BaseCreatedAtEntity {
     }
 
     public void process(Long processedBy) {
-        this.processedBy = Objects.requireNonNull(processedBy);
-
         if (this.processStatus != ReportProcessStatus.PENDING) {
-            throw new BusinessException(ReportErrorCode.REPORT_ALREADY_PROCESSED);
+            throw new BusinessException(
+                    ReportErrorCode.REPORT_ALREADY_PROCESSED
+            );
         }
 
+        this.processedBy = Objects.requireNonNull(processedBy);
         this.processedAt = Instant.now();
         this.processStatus = ReportProcessStatus.PROCESSED;
     }
 
     public void reject(Long processedBy) {
-        this.processedBy = Objects.requireNonNull(processedBy);
-
         if (this.processStatus != ReportProcessStatus.PENDING) {
-            throw new BusinessException(ReportErrorCode.REPORT_ALREADY_PROCESSED);
+            throw new BusinessException(
+                    ReportErrorCode.REPORT_ALREADY_PROCESSED
+            );
         }
 
+        this.processedBy = Objects.requireNonNull(processedBy);
         this.processedAt = Instant.now();
         this.processStatus = ReportProcessStatus.REJECTED;
     }

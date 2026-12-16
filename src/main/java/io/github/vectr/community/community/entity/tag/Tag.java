@@ -16,7 +16,7 @@ import java.util.Objects;
         name = "tag",
         uniqueConstraints = {
                 @UniqueConstraint(
-                        name = "uk_tag_board_name",
+                        name = "uq_tag_board_name",
                         columnNames = {"board_id", "name"}
                 )
         }

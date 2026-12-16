@@ -8,15 +8,15 @@ import jakarta.validation.constraints.NotNull;
 
 public record BoardCreateRequestDTO(
 
-        @NotNull
-        @Positive
+        @NotNull(message = "{validation.board.categoryId.notNull}")
+        @Positive(message = "{validation.board.categoryId.positive}")
         Long categoryId,
 
-        @NotBlank
-        @Size(max = 20)
+        @NotBlank(message = "{validation.board.name.notBlank}")
+        @Size(max = 20, message = "{validation.board.name.size}")
         String name,
 
-        @Size(max = 100)
+        @Size(max = 100, message = "{validation.board.description.size}")
         String description
 
 ) {

@@ -6,14 +6,16 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 public record CommentCreateRequestDTO(
-        @NotNull
-        @Positive
+
+        @NotNull(message = "{validation.comment.postId.notNull}")
+        @Positive(message = "{validation.comment.postId.positive}")
         Long postId,
 
-        @Positive
+        @Positive(message = "{validation.comment.parentId.positive}")
         Long parentId,
 
-        @NotBlank
-        @Size(max = 500)
+        @NotBlank(message = "{validation.comment.content.notBlank}")
+        @Size(max = 500, message = "{validation.comment.content.size}")
         String content
+
 ) {}

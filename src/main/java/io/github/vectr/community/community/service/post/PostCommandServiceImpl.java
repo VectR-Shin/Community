@@ -4,6 +4,7 @@ import io.github.vectr.community.common.exception.BusinessException;
 import io.github.vectr.community.community.api.post.PostCommandService;
 import io.github.vectr.community.community.dto.post.PostCreateRequestDTO;
 import io.github.vectr.community.community.dto.post.PostResponseDTO;
+import io.github.vectr.community.community.dto.post.PostUpdateRequestDTO;
 import io.github.vectr.community.community.dto.tag.PostTagResponseDTO;
 import io.github.vectr.community.community.entity.board.Board;
 import io.github.vectr.community.community.entity.post.Post;
@@ -11,11 +12,14 @@ import io.github.vectr.community.community.entity.tag.PostTag;
 import io.github.vectr.community.community.entity.tag.Tag;
 import io.github.vectr.community.community.enums.BoardStatus;
 import io.github.vectr.community.community.enums.PostType;
+import io.github.vectr.community.community.enums.ReactionType;
 import io.github.vectr.community.community.exception.BoardErrorCode;
 import io.github.vectr.community.community.exception.BoardSuspensionErrorCode;
+import io.github.vectr.community.community.exception.PostErrorCode;
 import io.github.vectr.community.community.exception.TagErrorCode;
 import io.github.vectr.community.community.repository.jpa.board.BoardMemberSuspensionRepository;
 import io.github.vectr.community.community.repository.jpa.board.BoardRepository;
+import io.github.vectr.community.community.repository.jpa.post.PostReactionRepository;
 import io.github.vectr.community.community.repository.jpa.post.PostRepository;
 import io.github.vectr.community.community.repository.jpa.tag.PostTagRepository;
 import io.github.vectr.community.community.repository.jpa.tag.TagRepository;
@@ -28,10 +32,13 @@ import io.github.vectr.community.member.api.service.suspension.SuspensionQuerySe
 import io.github.vectr.community.member.api.service.user.UserQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.List;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -42,6 +49,7 @@ public class PostCommandServiceImpl implements PostCommandService {
     private final TagRepository tagRepository;
     private final PostRepository postRepository;
     private final PostTagRepository postTagRepository;
+    private final PostReactionRepository postReactionRepository;
 
     private final UserQueryService userQueryService;
     private final SuspensionQueryService suspensionQueryService;
@@ -122,13 +130,8 @@ public class PostCommandServiceImpl implements PostCommandService {
         );
 
         // 10. PostResponseDTO 생성 및 반환
-        List<PostTagResponseDTO> tagResponses = tags.stream()
-                .map(tag -> PostTagResponseDTO.from(
-                        tag,
-                        0L,
-                        0L,
-                        null
-                ))
+        List<PostTagResponseDTO> tagResponses = postTags.stream()
+                .map(postTag -> PostTagResponseDTO.from(postTag, null))
                 .toList();
 
         return PostResponseDTO.from(
@@ -137,6 +140,124 @@ public class PostCommandServiceImpl implements PostCommandService {
                 false, // authorWithdrawn
                 null,  // myReaction
                 tagResponses
+        );
+    }
+
+    // 게시글 수정
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public PostResponseDTO updatePost(
+            Long memberId,
+            Long postId,
+            PostUpdateRequestDTO postUpdateRequestDTO
+    ) {
+        // 유효한 사용자 정보 조회
+        UserSummaryResponseDTO user =
+                userQueryService.getActiveUserSummaryInfo(memberId);
+
+        // 전역 활동 정지 여부 확인
+        suspensionQueryService.validateNotBanned(user.memberId());
+
+        // 일반 게시글 조회 및 비관적 쓰기 락 획득
+        Post post = postRepository
+                .findByIdForUpdate(postId, PostType.POST)
+                .orElseThrow(() ->
+                        new BusinessException(
+                                PostErrorCode.POST_NOT_FOUND
+                        )
+                );
+
+        Board board = post.getBoard();
+
+        // 게시판 유효성 확인
+        if (board.getDeletedAt() != null) {
+            throw new BusinessException(
+                    BoardErrorCode.BOARD_NOT_FOUND
+            );
+        }
+
+        // 게시판 상태 확인
+        if (board.getBoardStatus() != BoardStatus.NORMAL) {
+            throw new BusinessException(
+                    BoardErrorCode.BOARD_READ_ONLY
+            );
+        }
+
+        // 게시판 활동 정지 여부 확인
+        if (boardMemberSuspensionRepository
+                .existsCurrentBoardSuspension(
+                        user.memberId(),
+                        board.getId(),
+                        Instant.now()
+                )
+        ) {
+            throw new BusinessException(
+                    BoardSuspensionErrorCode.BOARD_MEMBER_BANNED
+            );
+        }
+
+        // 게시글 소유권 확인
+        if (!Objects.equals(post.getMemberId(), user.memberId())) {
+            throw new BusinessException(
+                    PostErrorCode.POST_ACCESS_DENIED
+            );
+        }
+
+        String title = postUpdateRequestDTO.title();
+        String content = postUpdateRequestDTO.content();
+        List<Long> tagIds = postUpdateRequestDTO.tagIds();
+
+        boolean updated = false;
+
+        // 게시글 제목 수정
+        if (title != null && !title.equals(post.getTitle())) {
+            post.changeTitle(title);
+            updated = true;
+        }
+
+        // 게시글 내용 수정
+        if (content != null && !content.equals(post.getContent())) {
+            post.changeContent(content);
+            updated = true;
+        }
+
+        // 게시글 태그 수정
+        if (tagIds != null && updatePostTags(post, tagIds)) {
+            post.markAsEdited();
+            updated = true;
+        }
+
+        // 실제 변경 사항이 존재하는 경우 활동 로그 생성
+        if (updated) {
+            logCommandService.createLog(
+                    user.memberId(),
+                    LogActorRole.USER,
+                    board.getId(),
+                    post.getId(),
+                    LogTargetType.POST,
+                    LogActionType.UPDATE,
+                    "게시글 수정"
+            );
+        }
+
+        // 현재 사용자의 추천 및 비추천 상태 조회
+        ReactionType myReaction = postReactionRepository
+                .findReactionType(user.memberId(), postId)
+                .orElse(null);
+
+        // 현재 적용된 태그 및 투표 정보 조회
+        List<PostTagResponseDTO> tags =
+                postTagRepository.findPostTagResponses(
+                        postId,
+                        user.memberId()
+                );
+
+        return PostResponseDTO.from(
+                post,
+                user.nickname(),
+                false,
+                myReaction,
+                tags
         );
     }
 
@@ -162,5 +283,73 @@ public class PostCommandServiceImpl implements PostCommandService {
         }
 
         return tags;
+    }
+
+    // 게시글 태그 수정
+    private boolean updatePostTags(
+            Post post,
+            List<Long> tagIds
+    ) {
+        // 요청된 태그 목록 검증
+        List<Tag> tags = validateTags(
+                post.getBoard().getId(),
+                tagIds
+        );
+
+        // 적용 해제된 관계를 포함한 기존 태그 관계 조회
+        List<PostTag> existingPostTags =
+                postTagRepository.findAllByPostIdForUpdate(
+                        post.getId()
+                );
+
+        // 요청된 태그 ID 집합 생성
+        Set<Long> requestedTagIds = new HashSet<>(tagIds);
+
+        // 기존 태그 관계를 태그 ID 기준으로 매핑
+        Map<Long, PostTag> existingPostTagMap =
+                existingPostTags.stream()
+                        .collect(Collectors.toMap(
+                                postTag -> postTag.getTag().getId(),
+                                Function.identity()
+                        ));
+
+        boolean updated = false;
+
+        // 요청 목록에서 제외된 기존 태그 적용 해제
+        for (PostTag postTag : existingPostTags) {
+            Long tagId = postTag.getTag().getId();
+
+            if (!postTag.isDeleted()
+                    && !requestedTagIds.contains(tagId)) {
+                postTag.delete();
+                updated = true;
+            }
+        }
+
+        List<PostTag> newPostTags = new ArrayList<>();
+
+        // 요청된 태그 적용
+        for (Tag tag : tags) {
+            PostTag existingPostTag =
+                    existingPostTagMap.get(tag.getId());
+
+            if (existingPostTag == null) {
+                // 새로운 태그 관계 생성
+                newPostTags.add(new PostTag(post, tag));
+                updated = true;
+
+            } else if (existingPostTag.isDeleted()) {
+                // 기존 태그 관계 복구
+                existingPostTag.restore();
+                updated = true;
+            }
+        }
+
+        // 새롭게 생성된 태그 관계 저장
+        if (!newPostTags.isEmpty()) {
+            postTagRepository.saveAll(newPostTags);
+        }
+
+        return updated;
     }
 }

@@ -17,7 +17,7 @@ import java.util.Objects;
         name = "post_tag",
         uniqueConstraints = {
                 @UniqueConstraint(
-                        name = "uk_post_tag_post_tag",
+                        name = "uq_post_tag_post_tag",
                         columnNames = {"post_id", "tag_id"}
                 )
         }
@@ -44,12 +44,41 @@ public class PostTag extends BaseCreatedAtEntity {
     )
     private Tag tag;
 
+    @Column(name = "relevant_count", nullable = false)
+    private long relevantCount = 0L;
+
+    @Column(name = "irrelevant_count", nullable = false)
+    private long irrelevantCount = 0L;
+
+    @Column(name = "is_searchable", nullable = false)
+    private boolean searchable = true;
+
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
     public PostTag(Post post, Tag tag) {
         this.post = Objects.requireNonNull(post);
         this.tag = Objects.requireNonNull(tag);
+    }
+
+    public void incrementRelevantCount() {
+        this.relevantCount++;
+    }
+
+    public void decrementRelevantCount() {
+        this.relevantCount--;
+    }
+
+    public void incrementIrrelevantCount() {
+        this.irrelevantCount++;
+    }
+
+    public void decrementIrrelevantCount() {
+        this.irrelevantCount--;
+    }
+
+    public void changeSearchable(boolean searchable) {
+        this.searchable = searchable;
     }
 
     public void delete() {

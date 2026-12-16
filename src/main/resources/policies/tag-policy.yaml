@@ -1,3 +1,7 @@
 community:
   tag:
     max-count: 100
+    score:
+      relevant-weight: 5
+      irrelevant-weight: -3
+      searchable-threshold: -30

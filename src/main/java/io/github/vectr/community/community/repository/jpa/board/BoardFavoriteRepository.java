@@ -5,6 +5,7 @@ import io.github.vectr.community.community.entity.board.BoardFavorite;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -13,7 +14,25 @@ import java.util.List;
 public interface BoardFavoriteRepository extends JpaRepository<BoardFavorite, Long> {
 
     // 특정 사용자의 모든 게시판 즐겨찾기 정보 삭제
-    void deleteAllByMemberId(Long memberId);
+    @Modifying
+    @Query("""
+    DELETE FROM BoardFavorite bf
+    WHERE bf.memberId = :memberId
+    """)
+    int deleteAllByMemberId(
+            @Param("memberId") Long memberId
+    );
+
+    // 특정 사용자가 즐겨찾기한 게시판 ID 목록 조회
+    @Query("""
+    SELECT bf.board.id
+    FROM BoardFavorite bf
+    WHERE bf.memberId = :memberId
+    ORDER BY bf.board.id ASC
+    """)
+    List<Long> findAllBoardIdsByMemberId(
+            @Param("memberId") Long memberId
+    );
 
     // 즐겨찾기 등록한 게시판 목록 조회
     // 삭제된 게시판은 조회 대상이 아니다.

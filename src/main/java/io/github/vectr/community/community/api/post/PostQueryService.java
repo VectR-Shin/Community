@@ -1,6 +1,7 @@
 package io.github.vectr.community.community.api.post;
 
 import io.github.vectr.community.common.dto.PageResponseDTO;
+import io.github.vectr.community.community.dto.post.PostResponseDTO;
 import io.github.vectr.community.community.dto.post.PostSearchRequestDTO;
 import io.github.vectr.community.community.dto.post.PostSummaryResponseDTO;
 
@@ -17,6 +18,9 @@ public interface PostQueryService {
             Long memberId,
             int page, int size
     );
+
+    // 게시글 상세 조회
+    PostResponseDTO getPost(Long memberId, Long postId, String uuid);
 
     // 게시글 목록 검색 및 조회
     PageResponseDTO<PostSummaryResponseDTO> getPosts(

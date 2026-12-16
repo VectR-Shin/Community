@@ -8,7 +8,8 @@ public final class PublicEndpoints {
             "/system-notices",
             "/system-notices/{systemNoticeId}",
             "/categories",
-            "/posts"
+            "/posts",
+            "/posts/{postId}"
     };
 
     public static final String[] POST = {

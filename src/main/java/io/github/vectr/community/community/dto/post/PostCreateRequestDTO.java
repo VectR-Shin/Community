@@ -8,19 +8,25 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 
 public record PostCreateRequestDTO(
-        @NotNull
-        @Positive
+
+        @NotNull(message = "{validation.post.boardId.notNull}")
+        @Positive(message = "{validation.post.boardId.positive}")
         Long boardId,
 
-        @Size(max = 50)
-        @NotBlank
+        @NotBlank(message = "{validation.post.title.notBlank}")
+        @Size(max = 50, message = "{validation.post.title.size}")
         String title,
 
-        @Size(max = 5000)
-        @NotBlank
+        @NotBlank(message = "{validation.post.content.notBlank}")
+        @Size(max = 5000, message = "{validation.post.content.size}")
         String content,
 
-        @NotNull
-        @Size(max = 5)
-        List<@NotNull @Positive Long> tagIds
+        @NotNull(message = "{validation.post.tagIds.notNull}")
+        @Size(max = 5, message = "{validation.post.tagIds.size}")
+        List<
+                @NotNull(message = "{validation.post.tagId.notNull}")
+                @Positive(message = "{validation.post.tagId.positive}")
+                        Long
+                > tagIds
+
 ) {}

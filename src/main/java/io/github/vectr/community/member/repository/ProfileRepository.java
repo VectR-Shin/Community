@@ -1,7 +1,9 @@
 package io.github.vectr.community.member.repository;
 
 import io.github.vectr.community.member.entity.Profile;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -12,6 +14,17 @@ public interface ProfileRepository extends JpaRepository<Profile, Long> {
 
     // 사용자 식별자를 기반으로 프로필 단건 조회
     Optional<Profile> findByMember_Id(Long memberId);
+
+    // 사용자 프로필 조회 및 비관적 쓰기 락 획득
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+    SELECT p
+    FROM Profile p
+    WHERE p.member.id = :memberId
+    """)
+    Optional<Profile> findByMemberIdForUpdate(
+            @Param("memberId") Long memberId
+    );
 
     // nickname 의 유무 조회
     boolean existsByNickname(String nickname);

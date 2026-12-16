@@ -1,6 +1,6 @@
 package io.github.vectr.community.community.dto.tag;
 
-import io.github.vectr.community.community.entity.tag.Tag;
+import io.github.vectr.community.community.entity.tag.PostTag;
 import io.github.vectr.community.community.enums.TagVoteType;
 
 public record PostTagResponseDTO(
@@ -10,17 +10,16 @@ public record PostTagResponseDTO(
         long irrelevantCount,
         TagVoteType myVote
 ) {
+
     public static PostTagResponseDTO from(
-            Tag tag,
-            long relevantCount,
-            long irrelevantCount,
+            PostTag postTag,
             TagVoteType myVote
     ) {
         return new PostTagResponseDTO(
-                tag.getId(),
-                tag.getName(),
-                relevantCount,
-                irrelevantCount,
+                postTag.getTag().getId(),
+                postTag.getTag().getName(),
+                postTag.getRelevantCount(),
+                postTag.getIrrelevantCount(),
                 myVote
         );
     }

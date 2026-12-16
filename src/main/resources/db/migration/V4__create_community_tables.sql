@@ -25,7 +25,8 @@ CREATE TABLE board (
 
     CONSTRAINT fk_board_category FOREIGN KEY (category_id) REFERENCES board_category(id),
 
-    CONSTRAINT chk_board_status CHECK (board_status IN ('NORMAL', 'READ_ONLY'))
+    CONSTRAINT chk_board_status CHECK (board_status IN ('NORMAL', 'READ_ONLY', 'ADMIN_READ_ONLY')),
+    CONSTRAINT chk_board_favorite_count CHECK (favorite_count >= 0)
 );
 
 CREATE TABLE system_notice (
@@ -38,7 +39,9 @@ CREATE TABLE system_notice (
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     deleted_at DATETIME(6) NULL,
 
-    CONSTRAINT pk_system_notice PRIMARY KEY (id)
+    CONSTRAINT pk_system_notice PRIMARY KEY (id),
+
+    CONSTRAINT chk_system_notice_view_count CHECK (view_count >= 0)
 );
 
 CREATE TABLE system_notice_view (
@@ -74,7 +77,11 @@ CREATE TABLE post (
 
     CONSTRAINT fk_post_board FOREIGN KEY (board_id) REFERENCES board(id),
 
-    CONSTRAINT chk_post_post_type CHECK (post_type IN ('POST', 'NOTICE'))
+    CONSTRAINT chk_post_post_type CHECK (post_type IN ('POST', 'NOTICE')),
+    CONSTRAINT chk_post_comment_count CHECK (comment_count >= 0),
+    CONSTRAINT chk_post_view_count CHECK (view_count >= 0),
+    CONSTRAINT chk_post_like_count CHECK (like_count >= 0),
+    CONSTRAINT chk_post_dislike_count CHECK (dislike_count >= 0)
 );
 
 CREATE TABLE post_view (
@@ -124,7 +131,11 @@ CREATE TABLE comment (
 
     CONSTRAINT fk_comment_post FOREIGN KEY (post_id) REFERENCES post(id),
 
-    CONSTRAINT fk_comment_parent FOREIGN KEY (parent_id) REFERENCES comment(id)
+    CONSTRAINT fk_comment_parent FOREIGN KEY (parent_id) REFERENCES comment(id),
+
+    CONSTRAINT chk_comment_like_count CHECK (like_count >= 0),
+    CONSTRAINT chk_comment_dislike_count CHECK (dislike_count >= 0),
+    CONSTRAINT chk_comment_reply_count CHECK (reply_count >= 0)
 );
 
 CREATE TABLE comment_reaction (
@@ -216,7 +227,7 @@ CREATE TABLE board_manager (
 
     CONSTRAINT pk_board_manager PRIMARY KEY (id),
 
-    CONSTRAINT uq_board_manager_board_member UNIQUE KEY (board_id, member_id),
+    CONSTRAINT uq_board_manager_member UNIQUE KEY (member_id),
 
     CONSTRAINT fk_board_manager_board FOREIGN KEY (board_id) REFERENCES board(id)
 );
@@ -253,7 +264,7 @@ CREATE TABLE tag (
 
     CONSTRAINT pk_tag PRIMARY KEY (id),
 
-    CONSTRAINT uk_tag_board_name UNIQUE (board_id, name),
+    CONSTRAINT uq_tag_board_name UNIQUE (board_id, name),
 
     CONSTRAINT fk_tag_board FOREIGN KEY (board_id) REFERENCES board (id)
 );
@@ -262,16 +273,21 @@ CREATE TABLE post_tag (
     id BIGINT NOT NULL AUTO_INCREMENT,
     post_id BIGINT NOT NULL,
     tag_id BIGINT NOT NULL,
+    relevant_count BIGINT NOT NULL DEFAULT 0,
+    irrelevant_count BIGINT NOT NULL DEFAULT 0,
+    is_searchable BOOLEAN NOT NULL DEFAULT TRUE,
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     deleted_at DATETIME(6) NULL,
 
     CONSTRAINT pk_post_tag PRIMARY KEY (id),
 
-    CONSTRAINT uk_post_tag_post_tag UNIQUE (post_id, tag_id),
+    CONSTRAINT uq_post_tag_post_tag UNIQUE (post_id, tag_id),
 
     CONSTRAINT fk_post_tag_post FOREIGN KEY (post_id) REFERENCES post (id),
+    CONSTRAINT fk_post_tag_tag FOREIGN KEY (tag_id) REFERENCES tag (id),
 
-    CONSTRAINT fk_post_tag_tag FOREIGN KEY (tag_id) REFERENCES tag (id)
+    CONSTRAINT chk_post_tag_relevant_count CHECK (relevant_count >= 0),
+    CONSTRAINT chk_post_tag_irrelevant_count CHECK (irrelevant_count >= 0)
 );
 
 CREATE TABLE post_tag_vote (
@@ -283,7 +299,7 @@ CREATE TABLE post_tag_vote (
 
     CONSTRAINT pk_post_tag_vote PRIMARY KEY (id),
 
-    CONSTRAINT uk_post_tag_vote_member_post_tag UNIQUE (member_id, post_tag_id),
+    CONSTRAINT uq_post_tag_vote_member_post_tag UNIQUE (member_id, post_tag_id),
 
     CONSTRAINT chk_post_tag_vote_type CHECK (vote_type IN ('RELEVANT', 'IRRELEVANT')),
 

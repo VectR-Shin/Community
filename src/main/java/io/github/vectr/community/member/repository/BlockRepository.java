@@ -12,8 +12,16 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 
 public interface BlockRepository extends JpaRepository<Block, Long> {
-    // 회원 식별자를 기반으로 차단 관계 전체 삭제 (차단한 사용자 또는 차단당한 사용자)
-    void deleteAllByBlocker_IdOrBlocked_Id(Long blockerId, Long blockedId);
+    // 특정 사용자가 차단하거나 차단당한 모든 관계 삭제
+    @Modifying
+    @Query("""
+    DELETE FROM Block b
+    WHERE b.blocker.id = :memberId
+       OR b.blocked.id = :memberId
+    """)
+    int deleteAllByMemberId(
+            @Param("memberId") Long memberId
+    );
 
     // blockId, blockedId 에 해당하는 차단 관계가 있는지 조회
     boolean existsByBlocker_IdAndBlocked_Id(Long blockerId, Long blockedId);

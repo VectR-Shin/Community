@@ -8,6 +8,12 @@ import org.springframework.http.HttpStatus;
 @Getter
 @RequiredArgsConstructor
 public enum PostErrorCode implements ErrorCode {
+    POST_ACCESS_DENIED(
+            HttpStatus.UNAUTHORIZED,
+            "POST_ACCESS_DENIED",
+            "해당 게시글을 수정할 권한이 없습니다."
+    ),
+
     BOARD_ID_REQUIRED(
             HttpStatus.BAD_REQUEST,
             "BOARD_ID_REQUIRED",

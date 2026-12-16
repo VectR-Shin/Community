@@ -1,20 +1,24 @@
 package io.github.vectr.community.community.service.report;
 
 import io.github.vectr.community.common.exception.BusinessException;
+import io.github.vectr.community.common.util.ConstraintViolationUtils;
 import io.github.vectr.community.community.api.report.CommentReportCommandService;
 import io.github.vectr.community.community.dto.report.ReportRequestDTO;
 import io.github.vectr.community.community.dto.report.ReportResultDTO;
 import io.github.vectr.community.community.entity.comment.Comment;
 import io.github.vectr.community.community.entity.report.CommentReport;
 import io.github.vectr.community.community.entity.post.Post;
+import io.github.vectr.community.community.entity.report.PostReport;
 import io.github.vectr.community.community.exception.*;
 import io.github.vectr.community.community.repository.jpa.board.BoardMemberSuspensionRepository;
 import io.github.vectr.community.community.repository.jpa.board.BoardRepository;
 import io.github.vectr.community.community.repository.jpa.report.CommentReportRepository;
 import io.github.vectr.community.community.repository.jpa.comment.CommentRepository;
 import io.github.vectr.community.community.repository.jpa.post.PostRepository;
+import io.github.vectr.community.community.repository.jpa.report.PostReportRepository;
 import io.github.vectr.community.log.enums.LogTargetType;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -79,8 +83,21 @@ public class CommentReportCommandServiceImpl implements CommentReportCommandServ
                 requestDTO.reason()
         );
 
-        commentReportRepository.save(report);
+        try {
+            commentReportRepository.saveAndFlush(report);
+        } catch (DataIntegrityViolationException e) {
+            if (ConstraintViolationUtils.isConstraintViolation(
+                    e, "uq_comment_report_comment_member"
+            )) {
+                throw new BusinessException(
+                        ReportErrorCode.DUPLICATE_REPORT_NOT_ALLOWED
+                );
+            }
 
+            throw e;
+        }
+
+        // 7. 신고 결과 반환
         return new ReportResultDTO(
                 boardId,
                 comment.getId(),

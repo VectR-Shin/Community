@@ -3,9 +3,11 @@ package io.github.vectr.community.community.repository.jpa.post;
 import io.github.vectr.community.community.entity.post.Post;
 import io.github.vectr.community.community.enums.PostType;
 import io.github.vectr.community.community.repository.queryDSL.post.PostRepositoryCustom;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -54,15 +56,15 @@ public interface PostRepository extends JpaRepository<Post, Long>, PostRepositor
             Pageable pageable);
 
 
-    // 원자적 UPDATE 로 댓글 수 증가
+    // 원자적 UPDATE로 댓글 수 증가
     @Modifying
     @Query("""
-            UPDATE Post p
-            SET p.commentCount = p.commentCount + 1
-            WHERE p.id = :postId
-    """
-    )
-    int incrementCommentCount(Long postId);
+    UPDATE Post p
+    SET p.commentCount = p.commentCount + 1
+    WHERE p.id = :postId
+      AND p.deletedAt IS NULL
+    """)
+    int incrementCommentCount(@Param("postId") Long postId);
 
 
     // 원자적 UPDATE 로 댓글 수 감소
@@ -128,5 +130,29 @@ public interface PostRepository extends JpaRepository<Post, Long>, PostRepositor
     int unmarkPopularPosts(
             @Param("cutoff") Instant cutoff,
             @Param("threshold") long threshold
+    );
+
+    // 게시글 조회수 증가
+    @Modifying(clearAutomatically = true)
+    @Query("""
+        UPDATE Post p
+        SET p.viewCount = p.viewCount + 1
+        WHERE p.id = :postId
+          AND p.deletedAt IS NULL
+        """)
+    int incrementViewCount(@Param("postId") Long postId);
+
+    // 특정 게시글에 대해 비관적 락을 얻기
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+    SELECT p
+    FROM Post p
+    WHERE p.id = :postId
+      AND p.postType = :postType
+      AND p.deletedAt IS NULL
+    """)
+    Optional<Post> findByIdForUpdate(
+            @Param("postId") Long postId,
+            @Param("postType") PostType postType
     );
 }

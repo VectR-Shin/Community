@@ -62,8 +62,8 @@ public class CommentCommandServiceImpl implements CommentCommandService {
         // 2. 사용자 전역 정지 검사
         suspensionQueryService.validateNotBanned(userSummary.memberId());
 
-        // 3. 댓글이 속할 게시글 유효성 검사
-        Post post = postRepository.findByIdAndPostTypeAndDeletedAtIsNull(
+        // 3. 댓글이 속할 게시글 유효성 검사 및 비관적 쓰기 락 획득
+        Post post = postRepository.findByIdForUpdate(
                 commentCreateRequestDTO.postId(),
                 PostType.POST
         ).orElseThrow(() ->
@@ -97,9 +97,9 @@ public class CommentCommandServiceImpl implements CommentCommandService {
             // 8. 대댓글인 경우
             Long parentId = commentCreateRequestDTO.parentId();
 
-            // 8-1. 유효한 최상위 댓글 조회
+            // 8-1. 유효한 최상위 댓글 조회 및 비관적 쓰기 락 획득
             parentComment = commentRepository
-                    .findByIdAndPostIdAndDeletedAtIsNullAndParentIsNull(parentId, post.getId())
+                    .findParentCommentForUpdate(parentId, post.getId())
                     .orElseThrow(() ->
                             new BusinessException(CommentErrorCode.COMMENT_NOT_FOUND)
                     );
