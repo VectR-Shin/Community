@@ -20,6 +20,12 @@ public enum TagErrorCode implements ErrorCode {
             "태그를 찾을 수 없습니다."
     ),
 
+    POST_TAG_NOT_FOUND(
+            HttpStatus.NOT_FOUND,
+            "POST_TAG_NOT_FOUND",
+            "게시글에 적용된 태그를 찾을 수 없습니다."
+    ),
+
     CANNOT_USE_SAME_TAG(
             HttpStatus.CONFLICT,
             "CANNOT_USE_SAME_TAG",

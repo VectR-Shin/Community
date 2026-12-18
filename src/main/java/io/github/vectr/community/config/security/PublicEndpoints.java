@@ -9,7 +9,8 @@ public final class PublicEndpoints {
             "/system-notices/{systemNoticeId}",
             "/categories",
             "/posts",
-            "/posts/{postId}"
+            "/posts/{postId}",
+            "/boards/{boardId}/tags"
     };
 
     public static final String[] POST = {

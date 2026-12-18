@@ -13,7 +13,8 @@ public enum LogTargetType {
     MESSAGE,               // 메시지
     REPORT,                // 신고
     SYSTEM_NOTIFICATION,   // 시스템 알림
-    TAG,                   // 게시판 태그
+    TAG,                   // 게시판에 등록된 태그
+    POST_TAG,              // 게시글에 적용된 태그
     PROFILE,               // 프로필
     SYSTEM                 // 시스템 관련 행위
 }

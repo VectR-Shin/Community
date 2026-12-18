@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface PostTagRepository extends JpaRepository<PostTag, Long> {
 
@@ -46,5 +47,19 @@ public interface PostTagRepository extends JpaRepository<PostTag, Long> {
     """)
     List<PostTag> findAllByPostIdForUpdate(
             @Param("postId") Long postId
+    );
+
+    // 적용된 게시글 태그 관계 조회 및 비관적 쓰기 락 획득
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+    SELECT pt
+    FROM PostTag pt
+    WHERE pt.post.id = :postId
+      AND pt.tag.id = :tagId
+      AND pt.deletedAt IS NULL
+    """)
+    Optional<PostTag> findByPostIdAndTagIdForUpdate(
+            Long postId,
+            Long tagId
     );
 }

@@ -18,4 +18,7 @@ public interface PostCommandService {
             Long postId,
             PostUpdateRequestDTO postUpdateRequestDTO
     );
+
+    // 게시글 삭제
+    void deletePost(Long memberId, Long postId);
 }

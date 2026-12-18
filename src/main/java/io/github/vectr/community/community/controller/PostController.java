@@ -6,10 +6,14 @@ import io.github.vectr.community.common.dto.PageResponseDTO;
 import io.github.vectr.community.community.api.post.PostCommandService;
 import io.github.vectr.community.community.api.post.PostQueryService;
 import io.github.vectr.community.community.api.post.PostReactionCommandService;
+import io.github.vectr.community.community.api.tag.PostTagVoteCommandService;
 import io.github.vectr.community.community.dto.post.*;
 import io.github.vectr.community.community.dto.post.postReaction.PostReactionRequestDTO;
 import io.github.vectr.community.community.dto.post.postReaction.PostReactionResponseDTO;
 import io.github.vectr.community.community.dto.post.postReaction.PostReactionResult;
+import io.github.vectr.community.community.dto.tag.PostTagResponseDTO;
+import io.github.vectr.community.community.dto.tag.TagVote.TagVoteRequestDTO;
+import io.github.vectr.community.community.dto.tag.TagVote.TagVoteResult;
 import io.github.vectr.community.config.security.oauth2.user.CustomOidcUser;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -32,6 +36,7 @@ public class PostController {
     private final PostQueryService postQueryService;
     private final PostCommandService postCommandService;
     private final PostReactionCommandService postReactionCommandService;
+    private final PostTagVoteCommandService postTagVoteCommandService;
 
     private final ViewCookieManager viewCookieManager;
 
@@ -154,6 +159,19 @@ public class PostController {
         );
     }
 
+    // 게시글 삭제
+    @DeleteMapping("/posts/{postId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deletePost(
+            @AuthenticationPrincipal CustomOidcUser principal,
+            @PathVariable @Positive Long postId
+    ) {
+        postCommandService.deletePost(
+                principal.getMemberId(),
+                postId
+        );
+    }
+
     // 추천, 비추천 지정 혹은 변경
     @PutMapping("/posts/{postId}/reactions/me")
     public ResponseEntity<PostReactionResponseDTO> setReaction(
@@ -185,6 +203,45 @@ public class PostController {
         return postReactionCommandService.removeReaction(
                 principal.getMemberId(),
                 postId
+        );
+    }
+
+    // 게시글 태그 투표 등록 및 변경
+    @PutMapping("/posts/{postId}/tags/{tagId}/votes/me")
+    public ResponseEntity<PostTagResponseDTO> setVote(
+            @AuthenticationPrincipal CustomOidcUser principal,
+            @PathVariable @Positive Long postId,
+            @PathVariable @Positive Long tagId,
+            @RequestBody @Valid TagVoteRequestDTO tagVoteRequestDTO
+    ) {
+        TagVoteResult result =
+                postTagVoteCommandService.setVote(
+                        principal.getMemberId(),
+                        postId,
+                        tagId,
+                        tagVoteRequestDTO
+                );
+
+        return ResponseEntity
+                .status(
+                        result.created()
+                                ? HttpStatus.CREATED
+                                : HttpStatus.OK
+                )
+                .body(result.response());
+    }
+
+    // 게시글 태그 투표 해제
+    @DeleteMapping("/posts/{postId}/tags/{tagId}/votes/me")
+    public PostTagResponseDTO removeVote(
+            @AuthenticationPrincipal CustomOidcUser principal,
+            @PathVariable @Positive Long postId,
+            @PathVariable @Positive Long tagId
+    ) {
+        return postTagVoteCommandService.removeVote(
+                principal.getMemberId(),
+                postId,
+                tagId
         );
     }
 }

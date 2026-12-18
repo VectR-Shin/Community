@@ -31,6 +31,7 @@ import io.github.vectr.community.member.api.dto.user.UserSummaryResponseDTO;
 import io.github.vectr.community.member.api.service.suspension.SuspensionQueryService;
 import io.github.vectr.community.member.api.service.user.UserQueryService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,6 +41,7 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PostCommandServiceImpl implements PostCommandService {
@@ -258,6 +260,64 @@ public class PostCommandServiceImpl implements PostCommandService {
                 false,
                 myReaction,
                 tags
+        );
+    }
+
+    // 게시글 삭제
+    @Override
+    @Transactional
+    public void deletePost(Long memberId, Long postId) {
+
+        // 회원 유효성 검증
+        userQueryService.validateUser(memberId);
+
+        // 전역 활동 정지 여부 검증
+        suspensionQueryService.validateNotBanned(memberId);
+
+        // 유효한 게시글 조회 및 비관적 쓰기 락 획득
+        Post post = postRepository
+                .findByIdForUpdate(postId, PostType.POST)
+                .orElseThrow(() ->
+                        new BusinessException(PostErrorCode.POST_NOT_FOUND)
+                );
+
+        // 게시판 유효성 검증
+        Board board = post.getBoard();
+
+        if (board.getDeletedAt() != null) {
+            throw new BusinessException(BoardErrorCode.BOARD_NOT_FOUND);
+        }
+
+        // 게시판 상태 검증
+        if (board.getBoardStatus() != BoardStatus.NORMAL) {
+            throw new BusinessException(BoardErrorCode.BOARD_READ_ONLY);
+        }
+
+        // 게시판 활동 정지 여부 검증
+        if (boardMemberSuspensionRepository
+                .existsCurrentBoardSuspension(memberId, board.getId(), Instant.now())) {
+            throw new BusinessException(
+                    BoardSuspensionErrorCode.BOARD_MEMBER_BANNED
+            );
+        }
+
+        // 게시글 소유권 검증
+        if (!Objects.equals(post.getMemberId(), memberId)) {
+            throw new BusinessException(PostErrorCode.POST_ACCESS_DENIED);
+        }
+
+        // 게시글 Soft Delete
+        post.delete();
+
+        // 로그 생성
+        logCommandService.createLog(
+                memberId,
+                LogActorRole.USER,
+                board.getId(),
+                post.getId(),
+                LogTargetType.POST,
+                LogActionType.DELETE,
+                "게시글 삭제"
         );
     }
 

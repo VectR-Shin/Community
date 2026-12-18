@@ -11,7 +11,7 @@ public enum PostErrorCode implements ErrorCode {
     POST_ACCESS_DENIED(
             HttpStatus.UNAUTHORIZED,
             "POST_ACCESS_DENIED",
-            "해당 게시글을 수정할 권한이 없습니다."
+            "해당 게시글에 대한 접근 권한이 없습니다."
     ),
 
     BOARD_ID_REQUIRED(
