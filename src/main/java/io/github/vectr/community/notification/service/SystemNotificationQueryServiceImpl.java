@@ -124,7 +124,7 @@ public class SystemNotificationQueryServiceImpl
             );
 
             case NICKNAME ->
-                    userQueryService.findMemberIdsByNickname(keyword);
+                    userQueryService.findAllMemberIdsByNickname(keyword);
         };
     }
 }

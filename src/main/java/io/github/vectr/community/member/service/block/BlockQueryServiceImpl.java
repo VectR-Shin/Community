@@ -31,6 +31,15 @@ public class BlockQueryServiceImpl implements BlockQueryService {
         }
     }
 
+    // 두 회원 사이의 차단 관계 검증
+    @Override
+    @Transactional(readOnly = true)
+    public void validateBlockBetween(Long memberId, Long targetMemberId) {
+        if (blockRepository.existsBlockBetween(memberId, targetMemberId)) {
+            throw new BusinessException(BlockErrorCode.BLOCKED_MEMBER);
+        }
+    }
+
     // 차단한 사용자인지 여부 반환
     @Override
     @Transactional(readOnly = true)

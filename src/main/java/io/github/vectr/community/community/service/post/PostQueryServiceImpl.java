@@ -115,54 +115,28 @@ public class PostQueryServiceImpl implements PostQueryService {
     // 게시글 상세 조회
     @Override
     @Transactional
-    public PostResponseDTO getPost(Long memberId, Long postId, String uuid) {
+    public PostResponseDTO getPost(
+            Long memberId,
+            Long postId,
+            String uuid
+    ) {
+        // 유효한 게시글 조회
+        Post post = findValidPost(postId);
 
-        // 1. 게시글 조회
-        Post post = postRepository
-                .findByIdAndPostTypeAndDeletedAtIsNull(
-                        postId,
-                        PostType.POST
-                )
-                .orElseThrow(() ->
-                        new BusinessException(
-                                PostErrorCode.POST_NOT_FOUND
-                        )
-                );
+        // 조회수 집계
+        boolean viewCounted =
+                postViewCommandService.countView(postId, uuid);
 
-        // 2. 게시판 유효성 확인
-        if (post.getBoard().getDeletedAt() != null) {
-            throw new BusinessException(
-                    BoardErrorCode.BOARD_NOT_FOUND
-            );
+        // 조회수가 증가한 경우 게시글 재조회
+        if (viewCounted) {
+            post = findValidPost(postId);
         }
 
-        // 3. 조회수 집계
-        if (postViewCommandService.countView(postId, uuid)) {
+        // 작성자 정보 조회
+        AuthorInfoDTO authorInfo =
+                userQueryService.getAuthorInfo(post.getMemberId());
 
-            // 조회수가 갱신된 게시글 재조회
-            post = postRepository
-                    .findByIdAndPostTypeAndDeletedAtIsNull(
-                            postId,
-                            PostType.POST
-                    )
-                    .orElseThrow(() ->
-                            new BusinessException(
-                                    PostErrorCode.POST_NOT_FOUND
-                            )
-                    );
-
-            if (post.getBoard().getDeletedAt() != null) {
-                throw new BusinessException(
-                        BoardErrorCode.BOARD_NOT_FOUND
-                );
-            }
-        }
-
-        // 4. 작성자 정보 조회
-        AuthorInfoDTO authorInfo = userQueryService
-                .getAuthorInfo(post.getMemberId());
-
-        // 5. 현재 사용자의 추천 및 비추천 정보 조회
+        // 현재 사용자의 추천 및 비추천 정보 조회
         ReactionType myReaction = null;
 
         if (memberId != null) {
@@ -171,14 +145,16 @@ public class PostQueryServiceImpl implements PostQueryService {
                     .orElse(null);
         }
 
-        // 6. 게시글에 적용된 태그 및 투표 정보 조회
+        // 게시글에 적용된 태그 및 투표 정보 조회
         List<PostTagResponseDTO> tags =
                 postTagRepository.findPostTagResponses(postId, memberId);
 
-        // 7. Response DTO 생성 및 반환
+        // 응답 DTO 생성
         return PostResponseDTO.from(
                 post,
-                authorInfo.nickname(),
+                authorInfo.withdrawn()
+                        ? null
+                        : authorInfo.nickname(),
                 authorInfo.withdrawn(),
                 myReaction,
                 tags
@@ -301,5 +277,28 @@ public class PostQueryServiceImpl implements PostQueryService {
                     TagErrorCode.INVALID_TAG_IDS
             );
         }
+    }
+
+    // 유효한 게시글 조회
+    private Post findValidPost(Long postId) {
+        Post post = postRepository
+                .findByIdAndPostTypeAndDeletedAtIsNull(
+                        postId,
+                        PostType.POST
+                )
+                .orElseThrow(() ->
+                        new BusinessException(
+                                PostErrorCode.POST_NOT_FOUND
+                        )
+                );
+
+        // 게시판 유효성 확인
+        if (post.getBoard().getDeletedAt() != null) {
+            throw new BusinessException(
+                    BoardErrorCode.BOARD_NOT_FOUND
+            );
+        }
+
+        return post;
     }
 }

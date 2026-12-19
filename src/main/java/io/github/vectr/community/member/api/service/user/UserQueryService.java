@@ -27,5 +27,5 @@ public interface UserQueryService {
     List<Long> findAllActiveUserIds();
 
     // 닉네임으로 회원 ID 목록 검색
-    List<Long> findMemberIdsByNickname(String keyword);
+    List<Long> findAllMemberIdsByNickname(String keyword);
 }

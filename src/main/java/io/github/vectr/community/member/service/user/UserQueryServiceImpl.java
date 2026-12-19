@@ -95,9 +95,20 @@ public class UserQueryServiceImpl implements UserQueryService {
         return memberRepository.findAllActiveMemberIdsByRole(MemberRole.USER);
     }
 
-    // 닉네임으로 회원 ID 목록 검색
+    // 닉네임 부분 일치 검색을 통한 회원 ID 목록 조회
     @Override
-    public List<Long> findMemberIdsByNickname(String keyword) {
-        return profileRepository.findAllMemberIdsByNickname(keyword);
+    public List<Long> findAllMemberIdsByNickname(String keyword) {
+        if (keyword == null || keyword.isBlank()) {
+            return List.of();
+        }
+
+        String escapedKeyword = keyword
+                .replace("!", "!!")
+                .replace("%", "!%")
+                .replace("_", "!_");
+
+        return profileRepository.findAllMemberIdsByNickname(
+                escapedKeyword
+        );
     }
 }

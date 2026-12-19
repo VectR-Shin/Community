@@ -52,7 +52,7 @@ public interface ProfileRepository extends JpaRepository<Profile, Long> {
     FROM Profile p
     WHERE p.member.deletedAt IS NULL
       AND LOWER(p.nickname) LIKE
-          LOWER(CONCAT('%', :keyword, '%'))
+          LOWER(CONCAT('%', :keyword, '%')) ESCAPE '!'
     """)
     List<Long> findAllMemberIdsByNickname(
             @Param("keyword") String keyword

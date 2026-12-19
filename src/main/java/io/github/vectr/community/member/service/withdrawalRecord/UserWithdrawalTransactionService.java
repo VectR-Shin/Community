@@ -2,7 +2,7 @@ package io.github.vectr.community.member.service.withdrawalRecord;
 
 import io.github.vectr.community.common.exception.BusinessException;
 import io.github.vectr.community.community.api.board.BoardFavoriteCommandService;
-import io.github.vectr.community.community.api.board.BoardManagerCommandService;
+import io.github.vectr.community.community.api.boardManager.BoardManagerCommandService;
 import io.github.vectr.community.config.security.HmacService;
 import io.github.vectr.community.log.api.LogCommandService;
 import io.github.vectr.community.log.enums.LogActionType;

@@ -1,4 +1,4 @@
-package io.github.vectr.community.community.api.board;
+package io.github.vectr.community.community.api.boardManager;
 
 public interface BoardManagerCommandService {
 

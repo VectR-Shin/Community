@@ -26,6 +26,20 @@ public interface BlockRepository extends JpaRepository<Block, Long> {
     // blockId, blockedId 에 해당하는 차단 관계가 있는지 조회
     boolean existsByBlocker_IdAndBlocked_Id(Long blockerId, Long blockedId);
 
+    // 두 회원 사이의 양방향 차단 관계 존재 여부 확인
+    @Query("""
+    SELECT CASE WHEN COUNT(b) > 0 THEN true ELSE false END
+    FROM Block b
+    WHERE (b.blocker.id = :memberId
+        AND b.blocked.id = :targetMemberId)
+       OR (b.blocker.id = :targetMemberId
+        AND b.blocked.id = :memberId)
+    """)
+    boolean existsBlockBetween(
+            Long memberId,
+            Long targetMemberId
+    );
+
     // 특정 사용자가 생성한 차단 관계 개수 조회
     long countByBlocker_Id(Long blockerId);
 

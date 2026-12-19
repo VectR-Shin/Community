@@ -10,6 +10,9 @@ public interface BlockQueryService {
     // 차단한 사용자인지 확인
     void validateBlockExists(Long blockerId, Long blockedId);
 
+    // 두 회원 사이의 차단 관계 검증
+    void validateBlockBetween(Long memberId, Long targetMemberId);
+
     // 차단한 사용자인지 여부 반환
     boolean existsBlock(Long blockerId, Long blockedId);
 

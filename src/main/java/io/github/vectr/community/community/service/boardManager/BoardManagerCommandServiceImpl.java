@@ -1,6 +1,6 @@
-package io.github.vectr.community.community.service.board;
+package io.github.vectr.community.community.service.boardManager;
 
-import io.github.vectr.community.community.api.board.BoardManagerCommandService;
+import io.github.vectr.community.community.api.boardManager.BoardManagerCommandService;
 import io.github.vectr.community.community.repository.jpa.board.BoardManagerRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

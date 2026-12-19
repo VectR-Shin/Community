@@ -117,43 +117,29 @@ public class SystemNoticeQueryServiceImpl implements SystemNoticeQueryService {
             Long systemNoticeId,
             String uuid
     ) {
-        // 전체 공지글 조회
-        SystemNotice systemNotice = systemNoticeRepository
-                .findByIdAndDeletedAtIsNull(systemNoticeId)
-                .orElseThrow(() ->
-                        new BusinessException(SystemNoticeErrorCode.SYSTEM_NOTICE_NOT_FOUND)
-                );
+        // 유효한 전체 공지글 조회
+        SystemNotice systemNotice =
+                findValidSystemNotice(systemNoticeId);
 
         // 조회수 집계
-        if (registerView(systemNoticeId, uuid)) {
-            int updated = systemNoticeRepository
-                    .incrementViewCount(systemNoticeId);
+        boolean viewCounted =
+                countView(systemNoticeId, uuid);
 
-            if (updated == 0) {
-                throw new BusinessException(
-                        SystemNoticeErrorCode.SYSTEM_NOTICE_NOT_FOUND
-                );
-            }
-
-            // 조회수가 갱신된 전체 공지글 재조회
-            // systemNoticeRepository.incrementViewCount(...) 의 clearAutomatically = true 때문에 다시 조회한다
-            systemNotice = systemNoticeRepository
-                    .findByIdAndDeletedAtIsNull(systemNoticeId)
-                    .orElseThrow(() ->
-                            new BusinessException(
-                                    SystemNoticeErrorCode.SYSTEM_NOTICE_NOT_FOUND
-                            )
-                    );
+        // 조회수가 증가한 경우 전체 공지글 재조회
+        if (viewCounted) {
+            systemNotice = findValidSystemNotice(systemNoticeId);
         }
 
         // 작성자 정보 조회
-        AuthorInfoDTO authorInfo = userQueryService
-                .getAuthorInfo(systemNotice.getMemberId());
+        AuthorInfoDTO authorInfo =
+                userQueryService.getAuthorInfo(systemNotice.getMemberId());
 
-        // Response DTO 생성
+        // 응답 DTO 생성
         return SystemNoticeResponseDTO.from(
                 systemNotice,
-                authorInfo.nickname(),
+                authorInfo.withdrawn()
+                        ? null
+                        : authorInfo.nickname(),
                 authorInfo.withdrawn()
         );
     }
@@ -184,5 +170,36 @@ public class SystemNoticeQueryServiceImpl implements SystemNoticeQueryService {
         );
 
         return updated == 1;
+    }
+
+    // 유효한 전체 공지글 조회
+    private SystemNotice findValidSystemNotice(Long systemNoticeId) {
+        return systemNoticeRepository
+                .findByIdAndDeletedAtIsNull(systemNoticeId)
+                .orElseThrow(() ->
+                        new BusinessException(
+                                SystemNoticeErrorCode.SYSTEM_NOTICE_NOT_FOUND
+                        )
+                );
+    }
+
+    // 전체 공지글 조회수 집계
+    private boolean countView(Long systemNoticeId, String uuid) {
+        // 조회 기록 등록 및 갱신
+        if (!registerView(systemNoticeId, uuid)) {
+            return false;
+        }
+
+        // 조회수 증가
+        int updated = systemNoticeRepository
+                .incrementViewCount(systemNoticeId);
+
+        if (updated == 0) {
+            throw new BusinessException(
+                    SystemNoticeErrorCode.SYSTEM_NOTICE_NOT_FOUND
+            );
+        }
+
+        return true;
     }
 }

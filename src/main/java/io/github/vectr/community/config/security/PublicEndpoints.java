@@ -10,7 +10,9 @@ public final class PublicEndpoints {
             "/categories",
             "/posts",
             "/posts/{postId}",
-            "/boards/{boardId}/tags"
+            "/boards/{boardId}/tags",
+            "/notices",
+            "/notices/{noticeId}"
     };
 
     public static final String[] POST = {

@@ -5,6 +5,7 @@ import io.github.vectr.community.common.exception.BusinessException;
 import io.github.vectr.community.community.api.board.BoardSuspensionQueryService;
 import io.github.vectr.community.community.dto.board.BoardSuspensionResponseDTO;
 import io.github.vectr.community.community.exception.BoardErrorCode;
+import io.github.vectr.community.community.exception.BoardSuspensionErrorCode;
 import io.github.vectr.community.community.repository.jpa.board.BoardMemberSuspensionRepository;
 import io.github.vectr.community.community.repository.jpa.board.BoardRepository;
 import lombok.RequiredArgsConstructor;
@@ -36,5 +37,20 @@ public class BoardSuspensionQueryServiceImpl implements BoardSuspensionQueryServ
                 .orElse(null);
 
         return new CurrentSuspensionResponseDTO<>(boardSuspensionResponseDTO);
+    }
+
+    // 특정 게시판 활동 정지 여부 검증
+    @Override
+    @Transactional(readOnly = true)
+    public void validateNotBanned(Long memberId, Long boardId) {
+        if (boardMemberSuspensionRepository.existsCurrentBoardSuspension(
+                memberId,
+                boardId,
+                Instant.now()
+        )) {
+            throw new BusinessException(
+                    BoardSuspensionErrorCode.BOARD_MEMBER_BANNED
+            );
+        }
     }
 }

@@ -4,6 +4,7 @@ import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
+import io.github.vectr.community.community.dto.notice.NoticeSummaryProjection;
 import io.github.vectr.community.community.dto.post.PostSummaryProjection;
 import io.github.vectr.community.community.enums.PostKeywordType;
 import io.github.vectr.community.community.enums.PostType;
@@ -73,6 +74,58 @@ public class PostRepositoryCustomImpl implements PostRepositoryCustom {
         // 전체 검색 결과 개수 조회
         Long total = queryFactory
                 .select(post.id.count())
+                .from(post)
+                .where(conditions)
+                .fetchOne();
+
+        return new PageImpl<>(
+                content,
+                pageable,
+                total == null ? 0L : total
+        );
+    }
+
+    // 게시판 공지글 목록 조회 및 검색
+    @Override
+    public Page<NoticeSummaryProjection> searchNotices(
+            String keyword,
+            PostKeywordType keywordType,
+            Long boardId,
+            Pageable pageable
+    ) {
+        BooleanExpression[] conditions = {
+                post.postType.eq(PostType.NOTICE),
+                post.deletedAt.isNull(),
+                post.board.deletedAt.isNull(),
+                keywordContains(keyword, keywordType),
+                boardIdEq(boardId)
+        };
+
+        // 공지글 목록 조회
+        List<NoticeSummaryProjection> content = queryFactory
+                .select(Projections.constructor(
+                        NoticeSummaryProjection.class,
+                        post.id,
+                        post.board.id,
+                        post.board.name,
+                        post.memberId,
+                        post.title,
+                        post.viewCount,
+                        post.createdAt
+                ))
+                .from(post)
+                .where(conditions)
+                .orderBy(
+                        post.createdAt.desc(),
+                        post.id.desc()
+                )
+                .offset(pageable.getOffset())
+                .limit(pageable.getPageSize())
+                .fetch();
+
+        // 전체 공지글 수 조회
+        Long total = queryFactory
+                .select(post.count())
                 .from(post)
                 .where(conditions)
                 .fetchOne();
